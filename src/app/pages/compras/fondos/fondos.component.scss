@@ -1,0 +1,49 @@
+.filters-grid, .summary {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label, .caption {
+  color: var(--text-hint-color);
+}
+
+.actions, .row-actions, .state-action, .sucursales {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.actions {
+  margin-top: 1rem;
+  justify-content: flex-end;
+}
+
+.state-action {
+  justify-content: space-between;
+}
+
+.summary nb-card-body {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.summary strong {
+  font-size: 1.25rem;
+}
+
+.summary progress {
+  width: 100%;
+}
+
+.feedback {
+  margin-top: 0.75rem;
+}
+

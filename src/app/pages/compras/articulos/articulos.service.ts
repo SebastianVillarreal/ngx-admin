@@ -1,7 +1,8 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { EMPTY, Observable, of } from 'rxjs';
+import { catchError, expand, map, reduce } from 'rxjs/operators';
 
 export interface ArticuloDto {
   Codigo: string;
@@ -54,6 +55,7 @@ export interface ArticuloDto {
   Inventariable: number;
   IdUsuario: number;
   Estatus: number;
+  SoloPiso?: number;
 }
 
 export interface ApiResponse<T> {
@@ -64,6 +66,36 @@ export interface ApiResponse<T> {
     data: T[];
   };
 }
+
+interface RespuestaArticulo<T> {
+  StatusCode: number;
+  success: boolean;
+  message: string;
+  response?: { data?: T };
+}
+
+export interface ActualizarArticuloPayload {
+  Codigo: string;
+  IdUsuario: number;
+  Descripcion: string;
+  Familia: string;
+  UMedida: string;
+  ClaveSat: string;
+  PrecioFinalImpuestos: number;
+  Costo: number;
+  PrecioMayoreo: number;
+  PrecioMayoreoCred: number;
+  ImpuestoUno: string;
+  ImpuestoDos: string;
+  ImpuestoTres: string;
+  Inventariable: number;
+  MermaAutorizada: number;
+}
+
+export type ArticuloDetalle = Omit<ActualizarArticuloPayload, 'Codigo' | 'IdUsuario' | 'PrecioFinalImpuestos'> & {
+  Departamento: string;
+  PrecioOriginal: number;
+};
 
 export interface GetArticulosParams {
   skip: number;
@@ -115,35 +147,83 @@ export interface CambioPrecioItem {
 
 @Injectable({ providedIn: 'root' })
 export class ArticulosService {
-  private readonly url = '/api/GetArticulos';
-  private readonly createUrl = '/api/InsertArticulo';
-  private readonly activarArticuloUrl = '/api/ActivarArticulo';
-  private readonly insertFolioCambioPrecioUrl = '/api/InsertFolioCambioPrecio';
-  private readonly insertCambioPrecioUrl = '/api/InsertCambioPrecio';
-  private readonly getCambiosPrecioUrl = '/api/GetCambiosPrecio';
-  private readonly ejecutarCambioPreciosUrl = '/api/EjecutarCambioPrecios';
+  private readonly url = `${environment.apiBase}/GetArticulos`;
+  private readonly createUrl = `${environment.apiBase}/InsertArticulo`;
+  private readonly activarArticuloUrl = `${environment.apiBase}/ActivarArticulo`;
+  private readonly insertFolioCambioPrecioUrl = `${environment.apiBase}/InsertFolioCambioPrecio`;
+  private readonly insertCambioPrecioUrl = `${environment.apiBase}/InsertCambioPrecio`;
+  private readonly getCambiosPrecioUrl = `${environment.apiBase}/GetCambiosPrecio`;
+  private readonly ejecutarCambioPreciosUrl = `${environment.apiBase}/EjecutarCambioPrecios`;
 
   constructor(private http: HttpClient) {}
 
-  getArticulos(params: GetArticulosParams): Observable<{ rows: ArticuloDto[]; total: number }>{
+  getArticulos(params: GetArticulosParams): Observable<{ rows: ArticuloDto[]; total: number }> {
+    return this.getPaginaArticulos(params).pipe(
+      catchError((error) => {
+        console.error('Error cargando artículos', error);
+        return of({ rows: [], total: 0 });
+      }),
+    );
+  }
+
+  getPaginaArticulos(params: GetArticulosParams): Observable<{ rows: ArticuloDto[]; total: number }> {
     const body = {
       skip: String(params.skip ?? 0),
       pageSize: String(params.pageSize ?? 10),
       search: params.search ?? '',
     };
-
-    return this.http.post<ApiResponse<ArticuloDto>>(this.url, body).pipe(
+    return this.http.post<RespuestaArticulo<ArticuloDto[]>>(this.url, body).pipe(
       map((res) => {
-        const data = (res && res.response && (res.response as any).data) || [];
-        const rows = data as unknown as ArticuloDto[];
-        const total = rows.length > 0 && typeof rows[0].CantidadTotal === 'number' ? rows[0].CantidadTotal : rows.length;
-        return { rows, total };
+        const rows = this.obtenerDatos(res, 'No se pudieron cargar los artículos.');
+        if (!Array.isArray(rows)) {
+          throw new Error('El catálogo de artículos devolvió una respuesta inválida.');
+        }
+        return { rows, total: rows[0]?.CantidadTotal ?? rows.length };
       }),
-      catchError((err) => {
-        // Fallback empty on error to keep UI responsive
-        console.error('Error fetching artículos', err);
-        return of({ rows: [], total: 0 });
-      })
+    );
+  }
+
+  getTodosArticulos(search: string): Observable<ArticuloDto[]> {
+    const pageSize = 500;
+    return this.getPaginaArticulos({ skip: 0, pageSize, search }).pipe(
+      map(({ rows, total }) => ({ rows, total, skip: 0 })),
+      expand(({ skip, total }) => {
+        const siguiente = skip + pageSize;
+        return siguiente >= total ? EMPTY : this.getPaginaArticulos({ skip: siguiente, pageSize, search }).pipe(
+          map(({ rows }) => ({ rows, total, skip: siguiente })),
+        );
+      }, 1),
+      reduce((items, { rows }) => {
+        rows.forEach((row) => items.set(row.Codigo.trim(), row));
+        return items;
+      }, new Map<string, ArticuloDto>()),
+      map((items) => [...items.values()]),
+    );
+  }
+
+  getArticuloParaEditar(codigo: string): Observable<ArticuloDetalle> {
+    return this.http.post<RespuestaArticulo<ArticuloDetalle>>(`${environment.apiBase}/GetArticulo`, {
+      Articulo: codigo,
+      Clave: 'N/A',
+    }).pipe(
+      map((res) => {
+        const detalle = this.obtenerDatos(res, 'No se pudo cargar el artículo.');
+        if (!detalle.Descripcion?.trim() || detalle.Inventariable == null || detalle.MermaAutorizada == null) {
+          throw new Error('La API no devolvió la ficha completa del artículo.');
+        }
+        return detalle;
+      }),
+    );
+  }
+
+  updateArticulo(payload: ActualizarArticuloPayload): Observable<void> {
+    return this.http.post<RespuestaArticulo<string>>(`${environment.apiBase}/UpdateArticulo`, payload).pipe(
+      map((res) => {
+        const resultado = this.obtenerDatos(res, 'No se pudo guardar el artículo.');
+        if (resultado.trim() !== 'Registro insertado') {
+          throw new Error('La API no confirmó la actualización del artículo.');
+        }
+      }),
     );
   }
 
@@ -159,30 +239,30 @@ export class ArticulosService {
   }
 
   getDepartamentos(): Observable<DepartamentoDto[]> {
-    return this.http.get<ApiResponse<DepartamentoDto>>('/api/GetDepartamentos').pipe(
-      map((res) => (res && res.response && (res.response as any).data) || []),
-      catchError((err) => {
-        console.error('Error cargando departamentos', err);
-        return of([]);
-      })
+    return this.http.post<RespuestaArticulo<DepartamentoDto[]>>(`${environment.apiBase}/GetDepartamentos`, null).pipe(
+      map((res) => this.obtenerDatos(res, 'No se pudieron cargar los departamentos.')),
     );
   }
 
   getFamilias(idDepartamento: number): Observable<FamiliaDto[]> {
-    return this.http
-      .get<ApiResponse<FamiliaDto>>(`/api/GetFamilias?idDepartamento=${encodeURIComponent(String(idDepartamento))}`)
-      .pipe(
-        map((res) => (res && res.response && (res.response as any).data) || []),
-        catchError((err) => {
-          console.error('Error cargando familias', err);
-          return of([]);
-        })
-      );
+    return this.http.post<RespuestaArticulo<FamiliaDto[]>>(`${environment.apiBase}/GetFamilias`, {
+      IdDepartamento: String(idDepartamento),
+    }).pipe(
+      map((res) => this.obtenerDatos(res, 'No se pudieron cargar las familias.')),
+    );
+  }
+
+  private obtenerDatos<T>(res: RespuestaArticulo<T>, mensaje: string): T {
+    const data = res?.response?.data;
+    if (!res?.success || res.StatusCode !== 200 || data == null) {
+      throw new Error(res?.message || mensaje);
+    }
+    return data;
   }
 
   activarArticulo(payload: ActivarArticuloPayload): Observable<boolean> {
-    return this.http.post<ApiResponse<any>>(this.activarArticuloUrl, payload).pipe(
-      map((res) => !!res && (res.success === true || res.StatusCode === 200)),
+    return this.http.post<RespuestaArticulo<number>>(this.activarArticuloUrl, payload).pipe(
+      map((res) => res?.success === true && res.response?.data === 1),
       catchError((err) => {
         console.error('Error activando articulo', err);
         return of(false);

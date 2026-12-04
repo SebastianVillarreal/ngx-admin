@@ -1,0 +1,45 @@
+<nb-card>
+  <nb-card-header>Movimientos bancarios</nb-card-header>
+  <nb-card-body>
+    <form (ngSubmit)="importar(archivo)">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="movimientos-csv">Archivo CSV</label>
+          <input nbInput fullWidth type="file" #archivo id="movimientos-csv" accept=".csv,text/csv"
+                 [disabled]="importando" />
+        </div>
+        <button nbButton type="submit" status="success" size="small" [disabled]="importando">
+          {{ importando ? 'Importando…' : 'Importar' }}
+        </button>
+      </div>
+    </form>
+    <nb-alert *ngIf="errorImportacion" class="date-error" status="warning" role="alert">
+      {{ errorImportacion }}
+    </nb-alert>
+    <nb-alert *ngIf="resultado as r" class="date-error" [status]="r.errores || r.sinConfirmar ? 'warning' : 'success'"
+              role="status">
+      <p>Leídos {{ r.leidos }} · Insertados {{ r.insertados }} · Omitidos {{ r.omitidos }} · Errores {{ r.errores }}
+        <ng-container *ngIf="r.sinConfirmar"> · Sin confirmar {{ r.sinConfirmar }}</ng-container>
+      </p>
+      <ul *ngIf="r.detalles.length">
+        <li *ngFor="let detalle of r.detalles">{{ detalle }}</li>
+      </ul>
+    </nb-alert>
+  </nb-card-body>
+</nb-card>
+
+<nb-card>
+  <nb-card-header>Movimientos registrados</nb-card-header>
+  <nb-card-body [attr.aria-busy]="loading">
+    <p *ngIf="loading" role="status">Consultando movimientos bancarios…</p>
+    <nb-alert *ngIf="error" status="danger" role="alert">
+      <div class="error-wrap">
+        <span>{{ error }}</span>
+        <button nbButton status="primary" size="small" type="button" outline (click)="cargar()">Reintentar</button>
+      </div>
+    </nb-alert>
+    <ngx-tabla-datos *ngIf="!error" label="Movimientos registrados" filename="movimientos-bancarios.xlsx"
+      [items]="items" [columns]="columnas" [loading]="loading" defaultSort="Id" (refresh)="cargar()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>

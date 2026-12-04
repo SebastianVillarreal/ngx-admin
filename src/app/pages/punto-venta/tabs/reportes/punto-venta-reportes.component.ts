@@ -5,6 +5,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import * as XLSX from 'xlsx';
 import { environment } from '../../../../../environments/environment';
+import { PuntoVentaReportesService, Sucursal } from './punto-venta-reportes.service';
 
 interface TicketItem {
   Id: number;
@@ -138,11 +139,14 @@ export class PuntoVentaReportesComponent implements OnInit, OnDestroy {
   detallePageSizeOptions = [10, 25, 50];
   detallePageSize = 10;
   detalleCurrentPage = 1;
+  sucursales: Sucursal[] = [];
+  sucursalesLoading = false;
+  sucursalesError = '';
   filtros = {
-    Sucursal: '1',
+    Sucursal: null as number | null,
     FechaInicial: '2026-01-01',
     FechaFinal: '2026-01-02',
-    Tipo: '1',
+    Tipo: 1,
   };
   sortColumn: SortColumn = 'Fecha';
   sortDirection: 'asc' | 'desc' = 'desc';
@@ -153,10 +157,34 @@ export class PuntoVentaReportesComponent implements OnInit, OnDestroy {
   constructor(
     private readonly http: HttpClient,
     private readonly dialogService: NbDialogService,
+    private readonly reportesService: PuntoVentaReportesService,
   ) {}
 
   ngOnInit(): void {
-    this.loadTickets();
+    this.loadSucursales();
+  }
+
+  loadSucursales(): void {
+    this.sucursalesLoading = true;
+    this.sucursalesError = '';
+
+    this.reportesService.getSucursales()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (sucursales) => {
+          this.sucursales = sucursales;
+          const predeterminada = sucursales.find((sucursal) => sucursal.Id === 1) ?? sucursales[0];
+          this.filtros.Sucursal = predeterminada?.Id ?? null;
+          this.sucursalesLoading = false;
+          if (predeterminada) {
+            this.loadTickets();
+          }
+        },
+        error: (error) => {
+          this.sucursalesError = error?.error?.message || error?.message || 'No se pudieron cargar las sucursales.';
+          this.sucursalesLoading = false;
+        },
+      });
   }
 
   loadTickets(): void {

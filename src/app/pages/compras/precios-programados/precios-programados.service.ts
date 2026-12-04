@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
@@ -22,7 +23,7 @@ interface ProgramacionPreciosApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class PreciosProgramadosService {
-  private readonly endpoint = '/api/GetProgramacionPrecios';
+  private readonly endpoint = `${environment.apiBase}/GetProgramacionPrecios`;
 
   constructor(private readonly http: HttpClient) {}
 

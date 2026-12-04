@@ -1,0 +1,67 @@
+.editor {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: 0;
+}
+
+h2,
+h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1rem;
+}
+
+.editor nb-card-body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.codigo,
+.field label {
+  color: var(--text-hint-color);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-error {
+  color: var(--color-danger-700);
+  font-size: 0.8rem;
+}
+
+.actions,
+.alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 576px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

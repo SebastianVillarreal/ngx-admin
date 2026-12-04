@@ -1,0 +1,59 @@
+<ngx-table-toolbar
+  [searchTerm]="searchTerm" searchPlaceholder="Buscar en resultados" [loading]="loading"
+  [pageSize]="pageSize" [exportDisabled]="!!error || !displayItems.length"
+  (searchTermChange)="filtrar($event)" (pageSizeChange)="cambiarTamano($event)"
+  (refresh)="refresh.emit()" (export)="exportar()">
+</ngx-table-toolbar>
+
+<p *ngIf="loading" role="status">Cargando resultados…</p>
+<p *ngIf="error" role="alert">
+  {{ error }}
+  <button nbButton type="button" status="primary" size="small" outline (click)="refresh.emit()">Reintentar</button>
+</p>
+<p class="empty-state" *ngIf="!loading && !error && !displayItems.length" role="status">
+  {{ items.length ? 'La búsqueda no tiene coincidencias.' : 'No hay resultados.' }}
+</p>
+<ng-container *ngIf="!loading && !error && displayItems.length">
+  <div class="table-wrap">
+    <table class="listas-table" [attr.aria-label]="label">
+      <thead>
+        <tr>
+          <th *ngFor="let column of columns" scope="col" [class.numeric]="column.format === 'moneda'"
+              [attr.aria-sort]="sortKey === column.key ? sortDirection : null">
+            <button type="button" (click)="ordenar(column.key)">
+              {{ column.label }}
+              <span aria-hidden="true">{{ sortKey === column.key ? (sortDirection === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+            </button>
+          </th>
+          <th *ngIf="actions" scope="col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of paginatedItems; trackBy: trackByItem">
+          <td *ngFor="let column of columns" [class.numeric]="column.format === 'moneda'">
+            <span [class.status-label]="column.format === 'estatus' || column.format === 'coincide'"
+                  [class.reconciled]="texto(item, column).toUpperCase() === 'CONCILIADO' || texto(item, column) === 'Sí'">
+              {{ texto(item, column) }}
+            </span>
+          </td>
+          <td *ngIf="actions">
+            <ng-container *ngTemplateOutlet="actions; context: { $implicit: item }"></ng-container>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot *ngIf="tieneTotales">
+        <tr>
+          <th scope="row">Total del periodo</th>
+          <td *ngFor="let column of columns.slice(1)" class="numeric">
+            {{ totals[column.key] == null ? '' : moneda.format(totals[column.key]) }}
+          </td>
+          <td *ngIf="actions"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <ngx-table-pagination
+    [totalItems]="displayItems.length" [rangeStart]="pageStart" [rangeEnd]="pageEnd"
+    [page]="page" [totalPages]="totalPages" (previous)="page = page - 1" (next)="page = page + 1">
+  </ngx-table-pagination>
+</ng-container>

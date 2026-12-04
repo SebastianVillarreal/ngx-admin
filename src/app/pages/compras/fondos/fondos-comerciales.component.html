@@ -1,0 +1,136 @@
+<nb-card>
+  <nb-card-header>Fondos comerciales · Registro de folio Sell Out</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="folioForm" (ngSubmit)="importar(archivo)">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="sell-out-archivo">Documento Excel *</label>
+          <input nbInput fullWidth id="sell-out-archivo" type="file" accept=".xlsx,.xls" #archivo
+                 (change)="elegirArchivo(archivo)" [disabled]="importando" />
+          <span *ngIf="folioForm.controls.archivo.touched && folioForm.controls.archivo.invalid">Selecciona el archivo.</span>
+          <a href="assets/Importador_fondos.xlsx" download>Descargar importador</a>
+        </div>
+        <div class="field">
+          <label for="sell-out-inicio">Fecha inicial *</label>
+          <input nbInput fullWidth id="sell-out-inicio" type="date" formControlName="fechaInicial" />
+          <span *ngIf="folioForm.controls.fechaInicial.touched && folioForm.controls.fechaInicial.invalid">Captura la fecha inicial.</span>
+        </div>
+        <div class="field">
+          <label for="sell-out-fin">Fecha final *</label>
+          <input nbInput fullWidth id="sell-out-fin" type="date" formControlName="fechaFinal" />
+          <span *ngIf="folioForm.controls.fechaFinal.touched && folioForm.controls.fechaFinal.invalid">Captura la fecha final.</span>
+          <span *ngIf="folioForm.controls.fechaFinal.touched && folioForm.hasError('rango')">La fecha final debe ser igual o posterior a la inicial.</span>
+        </div>
+        <div class="field">
+          <label for="sell-out-descripcion">Descripción *</label>
+          <input nbInput fullWidth id="sell-out-descripcion" formControlName="descripcion" />
+          <span *ngIf="folioForm.controls.descripcion.touched && folioForm.controls.descripcion.invalid">Captura la descripción.</span>
+        </div>
+        <div class="field">
+          <label for="sell-out-filtro-proveedor">Buscar proveedor</label>
+          <input nbInput fullWidth id="sell-out-filtro-proveedor" [(ngModel)]="filtroProveedor"
+                 [ngModelOptions]="{standalone: true}" [disabled]="importando || cargandoProveedores" />
+          <label id="sell-out-proveedor">Proveedor *</label>
+          <nb-select fullWidth formControlName="proveedor" placeholder="Selecciona proveedor"
+                     aria-labelledby="sell-out-proveedor">
+            <nb-option *ngFor="let item of proveedoresFiltrados" [value]="item.Id">{{ item.nombre }}</nb-option>
+          </nb-select>
+          <span *ngIf="folioForm.controls.proveedor.touched && folioForm.controls.proveedor.invalid">Selecciona el proveedor.</span>
+        </div>
+        <div class="field">
+          <span>Sucursales *</span>
+          <div class="sucursales">
+            <nb-checkbox formControlName="matriz">Matriz</nb-checkbox>
+            <nb-checkbox formControlName="mina">Suc. Mina</nb-checkbox>
+          </div>
+          <span *ngIf="folioForm.touched && folioForm.hasError('sucursales')">Selecciona al menos una sucursal.</span>
+        </div>
+      </div>
+      <p *ngIf="cargandoProveedores" role="status">Cargando proveedores…</p>
+      <nb-alert *ngIf="errorProveedores" status="danger" class="feedback">
+        <div class="state-action">
+          <span>{{ errorProveedores }}</span>
+          <button nbButton outline status="primary" type="button" size="small" (click)="cargarProveedores()">Reintentar</button>
+        </div>
+      </nb-alert>
+      <nb-alert *ngIf="errorImportacion" status="danger" class="feedback" role="alert">{{ errorImportacion }}</nb-alert>
+      <nb-alert *ngIf="confirmacionImportacion" status="success" class="feedback" role="status">{{ confirmacionImportacion }}</nb-alert>
+      <div class="actions">
+        <button nbButton status="success" type="submit" [disabled]="importando || cargandoProveedores">
+          {{ importando ? 'Importando…' : 'Cargar archivo' }}
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="folioNota as solicitado">
+  <nb-card-header>Solicitar nota para el folio {{ solicitado.Folio }}</nb-card-header>
+  <nb-card-body>
+    <form (ngSubmit)="solicitarNota()">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="sell-out-filtro-factura">Buscar factura</label>
+          <input nbInput fullWidth id="sell-out-filtro-factura" [(ngModel)]="filtroFactura" name="filtroFactura"
+                 [disabled]="cargandoFacturas || generando" />
+          <label id="sell-out-factura">Factura</label>
+          <nb-select fullWidth [formControl]="factura" aria-labelledby="sell-out-factura">
+            <nb-option [value]="0">Sin factura</nb-option>
+            <nb-option *ngFor="let item of facturasFiltradas" [value]="item.Id">{{ item.Factura }}</nb-option>
+          </nb-select>
+        </div>
+      </div>
+      <p *ngIf="cargandoFacturas" role="status">Cargando facturas…</p>
+      <nb-alert *ngIf="errorFacturas" status="warning" class="feedback">
+        <div class="state-action">
+          <span>{{ errorFacturas }}</span>
+          <button nbButton outline status="primary" size="small" type="button" (click)="cargarFacturas()">Reintentar</button>
+        </div>
+      </nb-alert>
+      <nb-alert *ngIf="errorNota" status="danger" class="feedback" role="alert">{{ errorNota }}</nb-alert>
+      <div class="actions">
+        <button nbButton type="button" status="basic" outline [disabled]="generando || cargandoFacturas"
+                (click)="folioNota = undefined">Cancelar</button>
+        <button nbButton type="submit" status="success" [disabled]="generando || cargandoFacturas">
+          {{ generando ? 'Solicitando…' : 'Solicitar nota' }}
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="folioDetalle as seleccionado">
+  <nb-card-header class="state-action">
+    <span>Detalle del folio {{ seleccionado.Folio }}</span>
+    <button nbButton status="basic" outline size="small" type="button" [disabled]="cargandoDetalle"
+            (click)="folioDetalle = undefined">Cerrar</button>
+  </nb-card-header>
+  <nb-card-body>
+    <ngx-tabla-datos label="Detalle Sell Out" filename="detalle-sell-out.xlsx"
+      [items]="detalle" [columns]="columnasDetalle" defaultSort="Articulo" sortInicial="ascending"
+      [loading]="cargandoDetalle" [error]="errorDetalle" (refresh)="verDetalle(seleccionado)">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
+
+<nb-card>
+  <nb-card-header>Lista de folios existentes</nb-card-header>
+  <nb-card-body>
+    <nb-alert *ngIf="confirmacionNota" status="success" role="status">{{ confirmacionNota }}</nb-alert>
+    <nb-alert *ngIf="errorNota && !folioNota" status="danger" role="alert">{{ errorNota }}</nb-alert>
+    <ng-template #acciones let-item>
+      <div class="row-actions">
+        <button nbButton status="info" type="button" size="tiny" [disabled]="cargandoDetalle"
+                [attr.aria-label]="'Ver folio ' + item.Folio" (click)="verDetalle(item)">Ver</button>
+        <button nbButton *ngIf="!tieneNota(item)" status="primary" type="button" size="tiny"
+                [disabled]="generando || cargandoFacturas" (click)="prepararNota(item)">Generar nota</button>
+        <button nbButton *ngIf="idNota(item)" status="info" type="button" size="tiny"
+                [disabled]="descargando || generando" (click)="descargarPdf(item)">Descargar PDF</button>
+      </div>
+    </ng-template>
+    <ngx-tabla-datos label="Folios Sell Out" filename="folios-sell-out.xlsx"
+      [items]="folios" [columns]="columnas" [actions]="acciones" defaultSort="Folio"
+      [loading]="cargandoFolios" [error]="errorFolios" (refresh)="cargarFolios()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>

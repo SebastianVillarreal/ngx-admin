@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -112,7 +113,7 @@ export class LibroDiarioComponent {
 
     this.http
       .get<{ StatusCode: number; success: boolean; message: string; response: { data: LibroEntradaApiRecord[] } }>(
-        '/api/GetLibroEntrada',
+        `${environment.apiBase}/GetLibroEntrada`,
         { params },
       )
       .subscribe((res) => {

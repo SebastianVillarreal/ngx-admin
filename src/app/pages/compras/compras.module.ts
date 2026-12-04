@@ -8,19 +8,19 @@ import {
   NbButtonModule,
   NbCardModule,
   NbCheckboxModule,
+  NbDialogModule,
   NbIconModule,
   NbInputModule,
   NbRouteTabsetModule,
   NbSelectModule,
   NbSpinnerModule,
 } from '@nebular/theme';
-import { Ng2SmartTableModule } from 'ng2-smart-table';
 
 import { ThemeModule } from '../../@theme/theme.module';
 import { ComprasRoutingModule } from './compras-routing.module';
 import { ComprasComponent } from './compras.component';
 import { ArticulosComponent } from './articulos/articulos.component';
-import { ArticuloToggleCellComponent } from './articulos/articulo-toggle-cell.component';
+import { EditarArticuloComponent } from './articulos/editar-articulo.component';
 import { CambiosPrecioComponent } from './articulos/cambios-precio.component';
 import { NuevoArticuloComponent } from './articulos/nuevo-articulo.component';
 import { CotizacionesComponent } from './cotizaciones/cotizaciones.component';
@@ -35,11 +35,16 @@ import { PreciosProgramadosComponent } from './precios-programados/precios-progr
 import { IepsEspecialComponent } from './ieps-especial/ieps-especial.component';
 import { IepsEspecialCrudComponent } from './ieps-especial/tabs/ieps-especial-crud.component';
 import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial-reporte.component';
+import { TablaDatosComponent } from '../../@theme/components/tabla-datos/tabla-datos.component';
+import { FondosComponent } from './fondos/fondos.component';
+import { FondosComercialesComponent } from './fondos/fondos-comerciales.component';
+import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
 
 @NgModule({
   imports: [
     CommonModule,
     ThemeModule,
+    TablaDatosComponent,
     ComprasRoutingModule,
     NbCardModule,
     NbInputModule,
@@ -54,11 +59,11 @@ import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial
     NbAutocompleteModule,
     FormsModule,
     ReactiveFormsModule,
-    Ng2SmartTableModule,
+    NbDialogModule.forChild(),
   ],
   declarations: [
     ComprasComponent,
-    ArticuloToggleCellComponent,
+    EditarArticuloComponent,
     ArticulosComponent,
     CambiosPrecioComponent,
     NuevoArticuloComponent,
@@ -74,6 +79,9 @@ import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial
     IepsEspecialComponent,
     IepsEspecialCrudComponent,
     IepsEspecialReporteComponent,
+    FondosComponent,
+    FondosComercialesComponent,
+    NotaDeCargoComponent,
   ],
 })
 export class ComprasModule { }

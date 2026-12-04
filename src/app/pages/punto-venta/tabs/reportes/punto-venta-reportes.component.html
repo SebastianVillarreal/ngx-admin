@@ -4,19 +4,36 @@
       <h2 class="title">Reportes de punto de venta</h2>
       <p class="subtitle">Consulta de tickets y detalle de operaciones.</p>
     </div>
-    <button nbButton status="primary" (click)="loadTickets()" [disabled]="loading">
+    <button nbButton status="primary" (click)="loadTickets()" [disabled]="loading || !filtros.Sucursal">
       Actualizar tickets
     </button>
   </nb-card-header>
   <nb-card-body>
     <div class="filters-grid">
       <div class="field">
-        <label>Sucursal</label>
-        <input nbInput fullWidth [(ngModel)]="filtros.Sucursal" [disabled]="loading" />
+        <label id="tickets-sucursal-label">Sucursal</label>
+        <nb-select
+          fullWidth
+          aria-labelledby="tickets-sucursal-label"
+          [placeholder]="sucursalesLoading ? 'Cargando sucursales...' : 'Selecciona una sucursal'"
+          [(selected)]="filtros.Sucursal"
+          [disabled]="loading || detalleLoading || sucursalesLoading || !sucursales.length"
+        >
+          <nb-option *ngFor="let sucursal of sucursales" [value]="sucursal.Id">{{ sucursal.Nombre }}</nb-option>
+        </nb-select>
       </div>
       <div class="field">
-        <label>Tipo</label>
-        <input nbInput fullWidth [(ngModel)]="filtros.Tipo" [disabled]="loading" />
+        <label id="tickets-tipo-label">Tipo</label>
+        <nb-select
+          fullWidth
+          aria-labelledby="tickets-tipo-label"
+          [(selected)]="filtros.Tipo"
+          [disabled]="loading || detalleLoading"
+        >
+          <nb-option [value]="1">Ventas</nb-option>
+          <nb-option [value]="2">Devoluciones</nb-option>
+          <nb-option [value]="3">Ventas Crédito</nb-option>
+        </nb-select>
       </div>
       <div class="field">
         <label>Fecha inicial</label>
@@ -31,6 +48,15 @@
         <input nbInput fullWidth [(ngModel)]="detalleCodigo" [disabled]="detalleLoading" />
       </div>
     </div>
+    <nb-alert status="danger" *ngIf="sucursalesError">
+      <div class="error-wrap">
+        <span>{{ sucursalesError }}</span>
+        <button nbButton status="danger" size="tiny" outline type="button" (click)="loadSucursales()">Reintentar</button>
+      </div>
+    </nb-alert>
+    <nb-alert status="info" *ngIf="!sucursalesLoading && !sucursalesError && !sucursales.length">
+      No hay sucursales disponibles.
+    </nb-alert>
   </nb-card-body>
 </nb-card>
 
@@ -70,7 +96,7 @@
               </div>
             </nb-alert>
 
-            <ng-container *ngIf="!loading && !error">
+            <ng-container *ngIf="!loading && !error && filtros.Sucursal">
               <div class="empty-state" *ngIf="!tickets.length">
                 <nb-icon icon="inbox-outline"></nb-icon>
                 <p>No hay tickets disponibles.</p>
@@ -155,7 +181,7 @@
                 />
               </div>
               <div class="nav">
-                <button nbButton status="primary" size="small" (click)="loadDetalle()" [disabled]="detalleLoading">
+                <button nbButton status="primary" size="small" (click)="loadDetalle()" [disabled]="detalleLoading || !filtros.Sucursal">
                   Buscar detalle
                 </button>
                 <button

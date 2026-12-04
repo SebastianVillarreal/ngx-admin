@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -21,7 +22,7 @@ interface DepartamentosApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class DepartamentosService {
-  private readonly endpoint = 'http://localhost:5000/api/GetDepartamentos';
+  private readonly endpoint = `${environment.apiBase}/GetDepartamentos`;
 
   constructor(private readonly http: HttpClient) {}
 

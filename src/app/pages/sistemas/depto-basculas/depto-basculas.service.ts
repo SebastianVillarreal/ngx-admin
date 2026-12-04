@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
@@ -21,7 +22,7 @@ interface ApiResponse<T> {
 
 @Injectable({ providedIn: 'root' })
 export class DeptoBasculasService {
-  private readonly endpoint = '/api/GetArticulosBascula';
+  private readonly endpoint = `${environment.apiBase}/GetArticulosBascula`;
 
   constructor(private readonly http: HttpClient) {}
 

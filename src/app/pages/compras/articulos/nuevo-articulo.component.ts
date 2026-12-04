@@ -138,14 +138,16 @@ export class NuevoArticuloComponent implements OnInit, OnDestroy {
   }
 
   private cargarDepartamentos(): void {
-    this.articulosSvc.getDepartamentos().subscribe((rows) => {
-      this.departamentos = rows.map((d) => ({ Id: d.Id, Nombre: d.Nombre }));
+    this.articulosSvc.getDepartamentos().pipe(takeUntil(this.destroy$)).subscribe({
+      next: (rows) => { this.departamentos = rows; },
+      error: () => this.toastr.danger('No se pudieron cargar los departamentos.'),
     });
   }
 
   private cargarFamilias(idDepartamento: number): void {
-    this.articulosSvc.getFamilias(idDepartamento).subscribe((rows) => {
-      this.familias = rows;
+    this.articulosSvc.getFamilias(idDepartamento).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (rows) => { this.familias = rows; },
+      error: () => this.toastr.danger('No se pudieron cargar las familias.'),
     });
   }
 

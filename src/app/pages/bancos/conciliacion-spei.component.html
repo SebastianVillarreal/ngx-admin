@@ -1,0 +1,84 @@
+<nb-card>
+  <nb-card-header>Conciliación SPEI</nb-card-header>
+  <nb-card-body>
+    <form (ngSubmit)="buscar()">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="spei-fecha-inicial">Fecha inicial</label>
+          <input nbInput fullWidth type="date" id="spei-fecha-inicial" name="fechaInicial"
+                 [(ngModel)]="fechaInicial" [disabled]="loading" required />
+        </div>
+        <div class="field">
+          <label for="spei-fecha-final">Fecha final</label>
+          <input nbInput fullWidth type="date" id="spei-fecha-final" name="fechaFinal"
+                 [(ngModel)]="fechaFinal" [disabled]="loading" required />
+        </div>
+        <button nbButton type="submit" status="primary" size="small" [disabled]="loading">Buscar</button>
+      </div>
+      <nb-alert *ngIf="errorFechas" class="date-error" status="warning">{{ errorFechas }}</nb-alert>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="loading || error">
+  <nb-card-body>
+    <p *ngIf="loading" role="status">Consultando conciliación SPEI…</p>
+    <nb-alert *ngIf="error" status="danger" role="alert">
+      <div class="error-wrap">
+        <span>{{ error }}</span>
+        <button nbButton type="button" status="primary" size="small" outline (click)="buscar()">Reintentar</button>
+      </div>
+    </nb-alert>
+  </nb-card-body>
+</nb-card>
+
+<ng-container *ngIf="!loading && !error">
+  <div class="summary">
+    <nb-card>
+      <nb-card-body>
+        <span>Conciliados</span>
+        <strong>{{ entero.format(resumen.conciliados) }}</strong>
+        <span>{{ moneda.format(resumen.importeConciliados) }}</span>
+      </nb-card-body>
+    </nb-card>
+    <nb-card>
+      <nb-card-body>
+        <span>SPEI sin banco</span>
+        <strong>{{ entero.format(speis.length - resumen.conciliados) }}</strong>
+        <span>{{ moneda.format(resumen.importeSinBanco) }}</span>
+      </nb-card-body>
+    </nb-card>
+    <nb-card>
+      <nb-card-body>
+        <span>Banco sin ERP</span>
+        <strong>{{ entero.format(bancoSinErp.length) }}</strong>
+        <span>{{ moneda.format(resumen.totalesSinErp.ImporteBanco) }}</span>
+      </nb-card-body>
+    </nb-card>
+    <nb-card>
+      <nb-card-body>
+        <span>Diferencia</span>
+        <strong>{{ moneda.format(resumen.totales.Diferencia) }}</strong>
+        <span>{{ entero.format(speis.length) }} registros</span>
+      </nb-card-body>
+    </nb-card>
+  </div>
+  <nb-card>
+    <nb-card-body>
+      <nb-tabset>
+        <nb-tab [tabTitle]="'Conciliación (' + entero.format(speis.length) + ')'">
+          <ngx-tabla-datos label="Conciliación SPEI" filename="conciliacion-spei.xlsx"
+            [items]="speis" [columns]="columnasSpei" [totals]="resumen.totales" defaultSort="IdSpei"
+            (refresh)="buscar()">
+          </ngx-tabla-datos>
+        </nb-tab>
+        <nb-tab [tabTitle]="'Banco sin ERP (' + entero.format(bancoSinErp.length) + ')'">
+          <ngx-tabla-datos label="Banco sin ERP" filename="spei-banco-sin-erp.xlsx"
+            [items]="bancoSinErp" [columns]="columnasSinErp" [totals]="resumen.totalesSinErp"
+            defaultSort="IdMovimientoBanco" (refresh)="buscar()">
+          </ngx-tabla-datos>
+        </nb-tab>
+      </nb-tabset>
+    </nb-card-body>
+  </nb-card>
+</ng-container>

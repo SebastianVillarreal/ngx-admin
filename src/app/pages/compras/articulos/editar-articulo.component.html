@@ -1,0 +1,99 @@
+<nb-card class="editor">
+  <nb-card-header>
+    <h2>Editar artículo</h2>
+    <span class="codigo">Código {{ codigo }}</span>
+  </nb-card-header>
+
+  <nb-card-body>
+    <nb-alert status="info" *ngIf="!activo">
+      Activa el artículo desde la columna Estatus para poder editarlo.
+    </nb-alert>
+    <p *ngIf="cargando" role="status">Cargando datos del artículo…</p>
+    <nb-alert status="danger" *ngIf="errorCarga">
+      <div class="alert-actions">
+        <span>{{ errorCarga }}</span>
+        <button nbButton status="danger" size="tiny" outline type="button" (click)="cargarArticulo()">Reintentar</button>
+      </div>
+    </nb-alert>
+
+    <form id="editar-articulo-form" *ngIf="activo && !cargando && !errorCarga" [formGroup]="form" (ngSubmit)="guardar()">
+      <nb-alert status="danger" *ngIf="errorGuardado">{{ errorGuardado }}</nb-alert>
+
+      <div class="form-grid">
+        <div class="field field-wide">
+          <label for="articulo-descripcion">Descripción *</label>
+          <input nbInput fullWidth id="articulo-descripcion" formControlName="Descripcion" />
+          <span class="field-error" *ngIf="form.controls.Descripcion.touched && form.controls.Descripcion.invalid">
+            Escribe una descripción de hasta 100 caracteres.
+          </span>
+        </div>
+        <div class="field" role="group" aria-labelledby="articulo-departamento-label">
+          <label id="articulo-departamento-label">Departamento *</label>
+          <nb-select fullWidth aria-labelledby="articulo-departamento-label" placeholder="Selecciona un departamento" formControlName="Departamento">
+            <nb-option *ngFor="let departamento of departamentos" [value]="departamento.Id.toString()">
+              {{ departamento.Nombre }}
+            </nb-option>
+          </nb-select>
+          <span class="field-error" *ngIf="form.controls.Departamento.touched && form.controls.Departamento.invalid">
+            Selecciona un departamento.
+          </span>
+        </div>
+        <div class="field" role="group" aria-labelledby="articulo-familia-label">
+          <label id="articulo-familia-label">Familia *</label>
+          <nb-select
+            fullWidth
+            aria-labelledby="articulo-familia-label"
+            [placeholder]="cargandoFamilias ? 'Cargando familias…' : 'Selecciona una familia'"
+            formControlName="Familia"
+          >
+            <nb-option *ngFor="let familia of familias" [value]="familia.Id.toString()">{{ familia.Nombre }}</nb-option>
+          </nb-select>
+          <span class="field-error" *ngIf="form.controls.Familia.touched && form.controls.Familia.invalid">
+            Selecciona una familia.
+          </span>
+          <small *ngIf="!cargandoFamilias && !errorFamilias && form.controls.Departamento.value && !familias.length">
+            Este departamento no tiene familias disponibles.
+          </small>
+          <span class="field-error" *ngIf="errorFamilias">{{ errorFamilias }}</span>
+          <button *ngIf="errorFamilias" nbButton status="danger" size="tiny" outline type="button" (click)="cargarFamilias()">
+            Reintentar
+          </button>
+        </div>
+        <div class="field">
+          <label for="articulo-unidad">Unidad de medida *</label>
+          <input nbInput fullWidth id="articulo-unidad" formControlName="UMedida" />
+          <span class="field-error" *ngIf="form.controls.UMedida.touched && form.controls.UMedida.invalid">
+            Indica una unidad de hasta 25 caracteres.
+          </span>
+        </div>
+        <div class="field">
+          <label for="articulo-clave-sat">Clave SAT</label>
+          <input nbInput fullWidth id="articulo-clave-sat" formControlName="ClaveSat" />
+          <span class="field-error" *ngIf="form.controls.ClaveSat.touched && form.controls.ClaveSat.invalid">
+            Escribe una clave de hasta 100 caracteres.
+          </span>
+        </div>
+      </div>
+
+      <h3>Precios e impuestos</h3>
+      <div class="form-grid">
+        <div class="field" *ngFor="let campo of camposNumericos">
+          <label [for]="'articulo-' + campo.campo">{{ campo.titulo }} *</label>
+          <input nbInput fullWidth type="number" [id]="'articulo-' + campo.campo" min="0"
+                 [step]="campo.paso" [formControlName]="campo.campo" />
+          <span class="field-error" *ngIf="form.controls[campo.campo].touched && form.controls[campo.campo].invalid">
+            {{ campo.paso === '1' ? 'Ingresa un entero mayor o igual a cero.' : 'Ingresa un valor mayor o igual a cero.' }}
+          </span>
+        </div>
+      </div>
+    </form>
+  </nb-card-body>
+
+  <nb-card-footer class="actions">
+    <button nbButton status="basic" outline type="button" [disabled]="guardando" (click)="cerrar()">Cancelar</button>
+    <button *ngIf="activo && !cargando && !errorCarga" nbButton status="success" type="submit" form="editar-articulo-form"
+            [disabled]="guardando || cargandoFamilias || !!errorFamilias">
+      {{ guardando ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </nb-card-footer>
+</nb-card>

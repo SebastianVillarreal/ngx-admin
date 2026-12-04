@@ -1,0 +1,42 @@
+.table-wrap {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.listas-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listas-table th,
+.listas-table td {
+  padding: 0.7rem;
+  border-bottom: 1px solid var(--divider-color);
+  white-space: nowrap;
+}
+
+.listas-table thead th,
+.empty-state {
+  color: var(--text-hint-color);
+}
+
+.listas-table thead button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.listas-table .numeric {
+  text-align: right;
+}
+
+.status-label {
+  color: var(--text-warning-color);
+}
+
+.status-label.reconciled {
+  color: var(--text-success-color);
+}

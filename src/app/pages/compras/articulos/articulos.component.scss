@@ -1,42 +1,55 @@
-.form-row {
-  display: grid;
-  grid-template-columns: 120px 1fr auto;
-  gap: 1rem;
-  align-items: center;
-}
-
-.tabla-header {
+.card-header,
+.error-wrap {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.right {
-  display: inline-flex;
-  align-items: center;
-}
-
-.label {
+.title {
   margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
 }
 
-.buscar-btn {
+.table-wrap {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+.listas-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.listas-table th,
+.listas-table td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--divider-color);
+  text-align: left;
+}
+
+.listas-table th {
+  color: var(--text-hint-color);
+  font-size: 0.78rem;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.help-text {
-  margin-top: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-hint-color);
-}
-
-:host ::ng-deep .js-articulo-toggle {
+.sort-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
   cursor: pointer;
-  width: 16px;
-  height: 16px;
 }
 
-:host ::ng-deep ngx-articulo-toggle-cell {
-  display: flex;
-  justify-content: center;
+.state,
+.empty-state {
+  margin: 1rem 0;
+  color: var(--text-hint-color);
 }

@@ -1,40 +1,100 @@
 <nb-card>
-  <nb-card-header>
-    Buscar Articulo | Formulario
+  <nb-card-header class="card-header">
+    <h2 class="title">Artículos</h2>
+    <a nbButton status="primary" size="small" routerLink="/pages/compras/articulos/nuevo">Nuevo</a>
   </nb-card-header>
-  <nb-card-body>
-    <div class="form-row">
-      <label for="codigo" class="label">*Codigo:</label>
-      <input nbInput fullWidth placeholder="Ingrese codigo" id="codigo" [(ngModel)]="codigoBusqueda" />
-      <button nbButton status="primary" class="buscar-btn" (click)="onBuscar()">Buscar</button>
-    </div>
-  </nb-card-body>
-</nb-card>
 
-<nb-card>
-  <nb-card-header>
-    <div class="tabla-header">
-      <div class="left">
-        <span class="mr-1">Mostrar</span>
-        <nb-select size="tiny" [selected]="pageSize" (selectedChange)="onPageSizeChange($event)">
-          <nb-option [value]="10">10</nb-option>
-          <nb-option [value]="25">25</nb-option>
-          <nb-option [value]="50">50</nb-option>
-          <nb-option [value]="100">100</nb-option>
-        </nb-select>
-        <span class="ml-1">registros</span>
-      </div>
-      <div class="right">
-        <span class="mr-1">Buscar:</span>
-        <input nbInput size="tiny" placeholder="Buscar..." [ngModel]="quickSearch" (ngModelChange)="onQuickSearch($event)" />
-        <button nbButton size="tiny" status="primary" class="ml-1" routerLink="/pages/compras/articulos/nuevo">Nuevo</button>
-      </div>
-    </div>
-  </nb-card-header>
   <nb-card-body>
-    <nb-alert status="danger" *ngIf="toggleMessage">
-      {{ toggleMessage }}
+    <ngx-table-toolbar
+      [searchTerm]="quickSearch"
+      searchPlaceholder="Buscar por código, descripción, familia o departamento"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      [loading]="loading || exporting || togglePending"
+      [exportDisabled]="!totalCount || !!error"
+      (searchTermChange)="onQuickSearch($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+      (refresh)="actualizar()"
+      (export)="exportToExcel()"
+    ></ngx-table-toolbar>
+
+    <nb-alert status="danger" *ngIf="accionError">{{ accionError }}</nb-alert>
+    <p class="state" *ngIf="exporting" role="status">Preparando Excel…</p>
+    <p class="state" *ngIf="loading" role="status">
+      <nb-spinner status="primary"></nb-spinner>
+      Cargando artículos…
+    </p>
+
+    <nb-alert status="danger" *ngIf="!loading && error">
+      <div class="error-wrap">
+        <span>{{ error }}</span>
+        <button nbButton status="danger" size="tiny" outline type="button" (click)="actualizar()">Reintentar</button>
+      </div>
     </nb-alert>
-    <ng2-smart-table [settings]="settings" [source]="source"></ng2-smart-table>
+
+    <ng-container *ngIf="!loading && !error">
+      <p class="empty-state" *ngIf="!articulos.length">No hay artículos para la búsqueda actual.</p>
+
+      <ng-container *ngIf="articulos.length">
+        <div class="table-wrap">
+          <table class="listas-table">
+            <thead>
+              <tr>
+                <th *ngFor="let columna of columnas" scope="col"
+                    [attr.aria-sort]="campoOrden === columna.campo ? direccionOrden : null">
+                  <button type="button" class="sort-button" (click)="ordenar(columna.campo)" [disabled]="exporting || togglePending">
+                    {{ columna.titulo }}
+                    <span *ngIf="campoOrden === columna.campo" aria-hidden="true">
+                      {{ direccionOrden === 'ascending' ? '▲' : '▼' }}
+                    </span>
+                  </button>
+                </th>
+                <th scope="col">Inventariable</th>
+                <th scope="col">Estatus</th>
+                <th scope="col">Piso</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let articulo of articulos; trackBy: trackByCodigo">
+                <td *ngFor="let columna of columnas">
+                  <ng-container *ngIf="columna.moneda; else dato">
+                    {{ articulo[columna.campo] | currency:'MXN':'symbol-narrow' }}
+                  </ng-container>
+                  <ng-template #dato>{{ articulo[columna.campo] }}</ng-template>
+                </td>
+                <td>
+                  <input type="checkbox" [checked]="articulo.Inventariable === 1" [disabled]="togglePending || exporting"
+                         [attr.aria-label]="'Inventariable de ' + articulo.Codigo"
+                         (change)="cambiarCheck(articulo, 'Inventariable', $event)" />
+                </td>
+                <td>
+                  <input type="checkbox" [checked]="articulo.Estatus === 1" [disabled]="togglePending || exporting"
+                         [attr.aria-label]="'Activo: ' + articulo.Codigo"
+                         (change)="cambiarCheck(articulo, 'Estatus', $event)" />
+                </td>
+                <td>{{ articulo.SoloPiso === 1 ? 'Sí' : 'No' }}</td>
+                <td>
+                  <button nbButton status="info" size="tiny" type="button" [disabled]="togglePending || exporting" (click)="editar(articulo)">
+                    Editar
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ngx-table-pagination
+          [totalItems]="totalCount"
+          [rangeStart]="rangeStart"
+          [rangeEnd]="rangeEnd"
+          [page]="page"
+          [totalPages]="totalPages"
+          [disabled]="togglePending || exporting"
+          (previous)="cambiarPagina(page - 1)"
+          (next)="cambiarPagina(page + 1)"
+        ></ngx-table-pagination>
+      </ng-container>
+    </ng-container>
   </nb-card-body>
 </nb-card>

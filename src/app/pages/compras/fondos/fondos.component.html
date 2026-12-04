@@ -1,0 +1,72 @@
+<nb-card>
+  <nb-card-header>Fondos por comprador</nb-card-header>
+  <nb-card-body>
+    <div class="actions">
+      <button nbButton type="button" status="primary" size="small" [disabled]="cargandoResumen" (click)="calcular()">
+        Calcular fondo
+      </button>
+    </div>
+    <p *ngIf="cargandoResumen" role="status">Calculando fondos…</p>
+    <nb-alert *ngIf="errorResumen" status="danger">{{ errorResumen }}</nb-alert>
+    <p *ngIf="!cargandoResumen && !errorResumen && !resumen.length">No hay fondos para mostrar.</p>
+    <div class="summary" *ngIf="!cargandoResumen && !errorResumen">
+      <nb-card *ngFor="let item of resumen">
+        <nb-card-body>
+          <span>{{ item.NombreUsuario || ('Comprador #' + item.IdComprador) }}</span>
+          <strong>{{ moneda.format(item.Resto) }}</strong>
+          <progress max="100" [value]="item.Porcentaje" [attr.aria-label]="'Porcentaje de ' + item.NombreUsuario"></progress>
+          <span>{{ porcentaje.format(item.Porcentaje) }} % del total general</span>
+          <span>Abonos {{ moneda.format(item.TotalAbonos) }} · Cargos {{ moneda.format(item.TotalCargos) }}</span>
+        </nb-card-body>
+      </nb-card>
+    </div>
+  </nb-card-body>
+</nb-card>
+
+<nb-card>
+  <nb-card-header>Detalle por proveedor</nb-card-header>
+  <nb-card-body>
+    <div class="filters-grid">
+      <div class="field">
+        <label id="fondo-comprador-label">Comprador</label>
+        <nb-select fullWidth placeholder="Selecciona comprador" [(selected)]="idComprador"
+                   aria-labelledby="fondo-comprador-label" [disabled]="cargandoCompradores || cargandoProveedores">
+          <nb-option *ngFor="let comprador of compradores" [value]="comprador.Id">{{ comprador.NombreUsuario }}</nb-option>
+        </nb-select>
+      </div>
+    </div>
+    <p *ngIf="cargandoCompradores" role="status">Cargando compradores…</p>
+    <nb-alert *ngIf="errorCompradores" status="danger" class="feedback">
+      <div class="state-action">
+        <span>{{ errorCompradores }}</span>
+        <button nbButton outline status="primary" type="button" size="small" (click)="cargarCompradores()">Reintentar</button>
+      </div>
+    </nb-alert>
+    <div class="actions">
+      <button nbButton type="button" status="primary" size="small" (click)="mostrar(idComprador)"
+              [disabled]="!idComprador || cargandoProveedores || cargandoBalance">Mostrar detalle</button>
+    </div>
+    <ng-template #acciones let-item>
+      <button nbButton type="button" status="info" size="tiny" [disabled]="cargandoBalance"
+              [attr.aria-label]="'Ver balance de ' + item.NombreProveedor" (click)="verBalance(item)">Ver balance</button>
+    </ng-template>
+    <ngx-tabla-datos *ngIf="idConsultado" label="Fondos por proveedor" filename="fondos-proveedor.xlsx"
+      [items]="proveedores" [columns]="columnas" [actions]="acciones" defaultSort="IdProveedor"
+      [loading]="cargandoProveedores" [error]="errorProveedores" (refresh)="mostrar(idConsultado)">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="proveedor as seleccionado">
+  <nb-card-header class="state-action">
+    <span>Balance de {{ seleccionado.NombreProveedor }}</span>
+    <button nbButton status="basic" outline type="button" size="small" [disabled]="cargandoBalance"
+            (click)="proveedor = undefined">Cerrar</button>
+  </nb-card-header>
+  <nb-card-body>
+    <ngx-tabla-datos label="Balance del proveedor" filename="balance-fondo.xlsx"
+      [items]="balance" [columns]="columnasBalance" defaultSort="Fecha" [loading]="cargandoBalance"
+      [error]="errorBalance" (refresh)="verBalance(seleccionado)">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>

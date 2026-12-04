@@ -49,7 +49,7 @@ export class PuntoVentaLibroAntibioticosComponent implements OnInit, OnDestroy {
   pageSizeOptions = [10, 25, 50];
   pageSize = 10;
   currentPage = 1;
-  private readonly insertEndpoint = 'http://localhost:5000/api/InsertArticuloAntibiotico';
+  private readonly insertEndpoint = `${environment.apiBase}/InsertArticuloAntibiotico`;
 
   constructor(private readonly http: HttpClient) {}
 

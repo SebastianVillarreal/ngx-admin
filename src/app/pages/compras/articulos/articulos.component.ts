@@ -1,25 +1,29 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { LocalDataSource } from 'ng2-smart-table';
-import { Subscription } from 'rxjs';
+import { NbDialogService } from '@nebular/theme';
+import { Subject, Subscription, of } from 'rxjs';
+import { debounceTime, finalize, takeUntil } from 'rxjs/operators';
+import * as XLSX from 'xlsx';
 
+import { AuthService } from '../../../auth/auth.service';
 import { ArticuloDto, ArticulosService } from './articulos.service';
-import { ArticuloToggleCellComponent, ArticuloToggleEvent } from './articulo-toggle-cell.component';
+import { EditarArticuloComponent } from './editar-articulo.component';
 
-interface ArticuloRow {
-  codigo: string;
-  descripcion: string;
-  departamento: string;
-  familia: string;
-  ultimoCosto: string;
-  precioPv: string;
-  precioOferta: string;
-  iva: number;
-  ieps: number;
-  claveSat: string;
-  inventariable: boolean;
-  estatus: boolean;
-  piso: boolean;
-}
+const COLUMNAS = [
+  { campo: 'Codigo', titulo: 'Código', moneda: false },
+  { campo: 'Descripcion', titulo: 'Descripción', moneda: false },
+  { campo: 'NombreDepartamento', titulo: 'Departamento', moneda: false },
+  { campo: 'NombreFamilia', titulo: 'Familia', moneda: false },
+  { campo: 'CostoEstandar', titulo: 'Último costo', moneda: true },
+  { campo: 'PrecioPv', titulo: 'Precio público', moneda: true },
+  { campo: 'PrecioOferta', titulo: 'Precio oferta', moneda: true },
+  { campo: 'Iva', titulo: 'IVA', moneda: false },
+  { campo: 'Ieps', titulo: 'IEPS', moneda: false },
+  { campo: 'ClaveSat', titulo: 'Clave SAT', moneda: false },
+] as const;
+
+type CampoOrden = typeof COLUMNAS[number]['campo'];
+type DireccionOrden = 'ascending' | 'descending';
+type CampoCheck = 'Inventariable' | 'Estatus';
 
 @Component({
   selector: 'ngx-articulos',
@@ -27,196 +31,240 @@ interface ArticuloRow {
   templateUrl: './articulos.component.html',
 })
 export class ArticulosComponent implements OnInit, OnDestroy {
-  codigoBusqueda = '';
+  readonly columnas = COLUMNAS;
+  readonly pageSizeOptions = [10, 25, 50, 100];
+  private readonly destroy$ = new Subject<void>();
+  private readonly buscar$ = new Subject<void>();
+  private readonly collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+  private listaSub?: Subscription;
+  private exportSub?: Subscription;
+  private articulosCompletos: ArticuloDto[] | null = null;
+
+  articulos: ArticuloDto[] = [];
   pageSize = 10;
+  page = 1;
   quickSearch = '';
   totalCount = 0;
-  toggleMessage = '';
-  private page = 1;
-  private sourceSub?: Subscription;
-  private togglePendingByCodigo = new Set<string>();
-  articulosFull: ArticuloDto[] = [];
+  campoOrden: CampoOrden | null = null;
+  direccionOrden: DireccionOrden = 'ascending';
+  loading = false;
+  exporting = false;
+  togglePending = false;
+  error = '';
+  accionError = '';
 
-  settings = {
-    actions: {
-      add: false,
-      delete: false,
-      position: 'right',
-      edit: true,
-      columnTitle: 'Editar',
-    },
-    edit: {
-      editButtonContent: 'Editar',
-      saveButtonContent: 'Guardar',
-      cancelButtonContent: 'Cancelar',
-      confirmSave: false,
-    },
-    pager: {
-      display: true,
-      perPage: this.pageSize,
-    },
-    hideSubHeader: true,
-    columns: {
-      codigo: { title: 'Codigo', type: 'string', width: '140px' },
-      descripcion: { title: 'Descripcion', type: 'string' },
-      departamento: { title: 'Departamento', type: 'string' },
-      familia: { title: 'Familia', type: 'string' },
-      ultimoCosto: { title: 'Ultimo Costo', type: 'string' },
-      precioPv: { title: 'Precio Pv', type: 'string' },
-      precioOferta: { title: 'Precio Oferta', type: 'string' },
-      iva: { title: 'Iva', type: 'number', width: '60px' },
-      ieps: { title: 'Ieps', type: 'number', width: '60px' },
-      claveSat: { title: 'Clave Sat', type: 'string' },
-      inventariable: {
-        title: 'Inventariable',
-        type: 'custom',
-        renderComponent: ArticuloToggleCellComponent,
-        onComponentInitFunction: (instance: ArticuloToggleCellComponent) => {
-          instance.field = 'inventariable';
-          instance.onToggle = (event) => this.handleToggle(event);
-        },
-        width: '120px',
-      },
-      estatus: {
-        title: 'Estatus',
-        type: 'custom',
-        renderComponent: ArticuloToggleCellComponent,
-        onComponentInitFunction: (instance: ArticuloToggleCellComponent) => {
-          instance.field = 'estatus';
-          instance.onToggle = (event) => this.handleToggle(event);
-        },
-        width: '90px',
-      },
-      piso: {
-        title: 'Piso',
-        type: 'html',
-        valuePrepareFunction: (value: boolean) => value ? 'OK' : '',
-        width: '80px',
-      },
-    },
-  } as any;
-
-  source = new LocalDataSource();
-
-  constructor(private articulosSvc: ArticulosService) {}
+  constructor(
+    private readonly articulosSvc: ArticulosService,
+    private readonly auth: AuthService,
+    private readonly dialog: NbDialogService,
+  ) {}
 
   ngOnInit(): void {
-    this.loadArticulos(0, this.pageSize, this.getSearchTerm());
-
-    this.sourceSub = this.source.onChanged().subscribe((change: any) => {
-      if (change && change.action === 'page' && change.paging) {
-        this.page = change.paging.page || 1;
-        const skip = (this.page - 1) * this.pageSize;
-        this.loadArticulos(skip, this.pageSize, this.getSearchTerm());
-      }
-    });
+    this.buscar$.pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe(() => this.cargarArticulos());
+    this.cargarArticulos();
   }
 
   ngOnDestroy(): void {
-    this.sourceSub?.unsubscribe();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  onBuscar(): void {
-    this.page = 1;
-    this.loadArticulos(0, this.pageSize, this.codigoBusqueda?.trim() || '');
+  get totalPages(): number {
+    return Math.ceil(this.totalCount / this.pageSize);
+  }
+
+  get rangeStart(): number {
+    return this.articulos.length ? (this.page - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeEnd(): number {
+    return this.rangeStart ? this.rangeStart + this.articulos.length - 1 : 0;
   }
 
   onQuickSearch(text: string): void {
     this.quickSearch = text;
     this.page = 1;
-    this.loadArticulos(0, this.pageSize, this.getSearchTerm());
+    this.articulosCompletos = null;
+    this.listaSub?.unsubscribe();
+    this.exportSub?.unsubscribe();
+    this.error = '';
+    this.accionError = '';
+    this.loading = true;
+    this.buscar$.next();
   }
 
   onPageSizeChange(size: number): void {
     this.pageSize = size;
-    (this.settings as any).pager = { display: true, perPage: size };
-    this.settings = { ...(this.settings as any) };
     this.page = 1;
-    this.loadArticulos(0, this.pageSize, this.getSearchTerm());
+    this.cargarArticulos();
   }
 
-  private getSearchTerm(): string {
-    return (this.codigoBusqueda?.trim() || this.quickSearch?.trim() || '');
+  cambiarPagina(page: number): void {
+    this.page = page;
+    this.cargarArticulos();
   }
 
-  private loadArticulos(skip: number, pageSize: number, search: string): void {
-    this.articulosSvc.getArticulos({ skip, pageSize, search }).subscribe(({ rows, total }) => {
-      this.totalCount = total || 0;
-      this.articulosFull = rows;
-      this.loadCurrentRowsToTable();
+  ordenar(campo: CampoOrden): void {
+    this.direccionOrden = this.campoOrden === campo && this.direccionOrden === 'ascending'
+      ? 'descending'
+      : 'ascending';
+    this.campoOrden = campo;
+    this.page = 1;
+    this.cargarArticulos();
+  }
+
+  actualizar(): void {
+    this.articulosCompletos = null;
+    this.cargarArticulos();
+  }
+
+  trackByCodigo(_index: number, articulo: ArticuloDto): string {
+    return articulo.Codigo;
+  }
+
+  editar(articulo: ArticuloDto): void {
+    const usuario = this.auth.getUser()?.Id;
+    if (!usuario) {
+      this.accionError = 'Vuelve a iniciar sesión para editar artículos.';
+      return;
+    }
+
+    this.accionError = '';
+    this.dialog.open(EditarArticuloComponent, {
+      context: { codigo: articulo.Codigo.trim(), usuario, activo: articulo.Estatus === 1 },
+      closeOnBackdropClick: false,
+      closeOnEsc: false,
+    }).onClose.pipe(takeUntil(this.destroy$)).subscribe((guardado) => {
+      if (guardado) {
+        this.actualizar();
+      }
     });
   }
 
-  private handleToggle(event: ArticuloToggleEvent): void {
-    const codigo = String(event?.rowData?.codigo || '').trim();
-    if (!codigo) {
+  cambiarCheck(articulo: ArticuloDto, campo: CampoCheck, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const marcado = input.checked;
+    input.checked = articulo[campo] === 1;
+    const usuario = this.auth.getUser()?.Id;
+    if (!usuario) {
+      this.accionError = 'Vuelve a iniciar sesión para actualizar el artículo.';
       return;
     }
 
-    const dto = this.articulosFull.find((item) => (item.Codigo || '').trim() === codigo);
-    if (!dto) {
-      return;
-    }
-
-    if (this.togglePendingByCodigo.has(codigo)) {
-      this.loadCurrentRowsToTable();
-      return;
-    }
-
-    const prevInventariable = (dto.Inventariable || 0) === 1;
-    const prevEstatus = (dto.Estatus || 0) === 1;
-    const nextInventariable = event.field === 'inventariable' ? event.checked : prevInventariable;
-    const nextEstatus = event.field === 'estatus' ? event.checked : prevEstatus;
-
-    this.toggleMessage = '';
-    this.togglePendingByCodigo.add(codigo);
-
+    this.accionError = '';
+    this.togglePending = true;
     this.articulosSvc.activarArticulo({
-      Codigo: codigo,
-      Estatus: nextEstatus ? '1' : '0',
-      Inventariable: nextInventariable ? '1' : '0',
-      Usuario: '1',
-    }).subscribe((ok) => {
-      this.togglePendingByCodigo.delete(codigo);
-
+      Codigo: articulo.Codigo.trim(),
+      Estatus: String(campo === 'Estatus' ? Number(marcado) : articulo.Estatus),
+      Inventariable: String(campo === 'Inventariable' ? Number(marcado) : articulo.Inventariable),
+      Usuario: String(usuario),
+    }).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.togglePending = false; }),
+    ).subscribe((ok) => {
       if (!ok) {
-        this.toggleMessage = `No se pudo actualizar el articulo ${codigo}.`;
-        this.loadCurrentRowsToTable();
+        this.accionError = `No se pudo actualizar el artículo ${articulo.Codigo.trim()}.`;
         return;
       }
-
-      dto.Inventariable = nextInventariable ? 1 : 0;
-      dto.Estatus = nextEstatus ? 1 : 0;
-      this.toggleMessage = '';
-      this.loadCurrentRowsToTable();
+      articulo[campo] = Number(marcado);
+      this.actualizar();
     });
   }
 
-  private loadCurrentRowsToTable(): void {
-    const tableRows: ArticuloRow[] = this.articulosFull.map((row) => this.mapToTableRow(row));
-    this.source.load(tableRows);
+  exportToExcel(): void {
+    this.accionError = '';
+    this.exporting = true;
+    const resultado$ = this.articulosCompletos
+      ? of(this.articulosCompletos)
+      : this.articulosSvc.getTodosArticulos(this.quickSearch.trim());
+
+    this.exportSub = resultado$.pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.exporting = false; }),
+    ).subscribe({
+      next: (items) => {
+        if (!items.length) {
+          this.accionError = 'No hay artículos para exportar.';
+          return;
+        }
+        const filas = this.campoOrden ? this.aplicarOrden(items, this.campoOrden) : items;
+        const hoja = XLSX.utils.aoa_to_sheet([
+          [...this.columnas.map(({ titulo }) => titulo), 'Inventariable', 'Estatus', 'Piso'],
+          ...filas.map((item) => [
+            ...this.columnas.map(({ campo }) => item[campo]),
+            item.Inventariable === 1 ? 'Sí' : 'No',
+            item.Estatus === 1 ? 'Activo' : 'Inactivo',
+            item.SoloPiso === 1 ? 'Sí' : 'No',
+          ]),
+        ]);
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, hoja, 'Artículos');
+        XLSX.writeFile(libro, 'articulos.xlsx');
+      },
+      error: () => { this.accionError = 'No se pudo cargar el resultado completo para exportar.'; },
+    });
   }
 
-  private mapToTableRow(dto: ArticuloDto): ArticuloRow {
-    return {
-      codigo: (dto.Codigo || '').trim(),
-      descripcion: dto.Descripcion || '',
-      departamento: dto.NombreDepartamento || '',
-      familia: dto.NombreFamilia || '',
-      ultimoCosto: this.formatCurrency(dto.CostoEstandar),
-      precioPv: this.formatCurrency(dto.PrecioPv),
-      precioOferta: this.formatCurrency(dto.PrecioOferta),
-      iva: Number(dto.Iva || 0),
-      ieps: Number(dto.Ieps || 0),
-      claveSat: dto.ClaveSat || '',
-      inventariable: (dto.Inventariable || 0) === 1,
-      estatus: (dto.Estatus || 0) === 1,
-      piso: false,
-    };
+  private cargarArticulos(): void {
+    this.listaSub?.unsubscribe();
+    this.loading = true;
+    this.error = '';
+    const search = this.quickSearch.trim();
+    const campo = this.campoOrden;
+
+    if (campo) {
+      const resultado$ = this.articulosCompletos
+        ? of(this.articulosCompletos)
+        : this.articulosSvc.getTodosArticulos(search);
+
+      this.listaSub = resultado$.pipe(takeUntil(this.destroy$)).subscribe({
+        next: (items) => {
+          this.articulosCompletos = items;
+          this.totalCount = items.length;
+          this.page = Math.min(this.page, Math.max(1, this.totalPages));
+          const skip = (this.page - 1) * this.pageSize;
+          this.articulos = this.aplicarOrden(items, campo).slice(skip, skip + this.pageSize);
+          this.loading = false;
+        },
+        error: (error) => this.mostrarErrorLista(error),
+      });
+      return;
+    }
+
+    const skip = (this.page - 1) * this.pageSize;
+    this.listaSub = this.articulosSvc.getPaginaArticulos({ skip, pageSize: this.pageSize, search })
+      .pipe(takeUntil(this.destroy$)).subscribe({
+        next: ({ rows, total }) => {
+          if (!rows.length && this.page > 1) {
+            this.page = 1;
+            this.cargarArticulos();
+            return;
+          }
+          this.articulos = rows;
+          this.totalCount = total;
+          this.loading = false;
+        },
+        error: (error) => this.mostrarErrorLista(error),
+      });
   }
 
-  private formatCurrency(value: number | null | undefined): string {
-    const safeValue = typeof value === 'number' ? value : 0;
-    return `$${safeValue.toFixed(2)}`;
+  private mostrarErrorLista(error: Error): void {
+    this.error = error.message || 'No se pudieron cargar los artículos.';
+    this.articulos = [];
+    this.totalCount = 0;
+    this.loading = false;
+  }
+
+  private aplicarOrden(items: ArticuloDto[], campo: CampoOrden): ArticuloDto[] {
+    const direccion = this.direccionOrden === 'ascending' ? 1 : -1;
+    return [...items].sort((a, b) => {
+      const primero = a[campo];
+      const segundo = b[campo];
+      const comparacion = typeof primero === 'number' && typeof segundo === 'number'
+        ? primero - segundo
+        : this.collator.compare(String(primero ?? ''), String(segundo ?? ''));
+      return direccion * comparacion || this.collator.compare(a.Codigo, b.Codigo);
+    });
   }
 }

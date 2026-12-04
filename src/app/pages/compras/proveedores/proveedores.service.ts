@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -152,11 +153,11 @@ interface RenglonesListaApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class ProveedoresService {
-  private readonly endpoint = '/api/GetProveedores';
-  private readonly insertEndpoint = '/api/InsertProveedor';
-  private readonly listasPreciosEndpoint = '/api/GetListasPrecios';
-  private readonly datosListaEndpoint = '/api/GetDatosLista';
-  private readonly renglonesListaEndpoint = '/api/GetRenglonesLista';
+  private readonly endpoint = `${environment.apiBase}/GetProveedores`;
+  private readonly insertEndpoint = `${environment.apiBase}/InsertProveedor`;
+  private readonly listasPreciosEndpoint = `${environment.apiBase}/GetListasPrecios`;
+  private readonly datosListaEndpoint = `${environment.apiBase}/GetDatosLista`;
+  private readonly renglonesListaEndpoint = `${environment.apiBase}/GetRenglonesLista`;
 
   constructor(private readonly http: HttpClient) {}
 

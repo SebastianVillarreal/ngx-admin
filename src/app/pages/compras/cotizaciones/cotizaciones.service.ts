@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -121,13 +122,13 @@ interface CotizacionesSinFinalizarApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class CotizacionesService {
-  private readonly proveedoresEndpoint = '/api/GetProveedores';
-  private readonly detalleEndpoint = '/api/GetDetalleCotizacion';
-  private readonly insertarDetalleEndpoint = '/api/InsertarDetalleCotizacion';
-  private readonly finalizarEndpoint = '/api/FinalizarCotizacion';
-  private readonly cotizacionesEndpoint = '/api/GetCotizaciones';
-  private readonly cotizacionesSinFinalizarEndpoint = '/api/GetCotizacionesSF';
-  private readonly pedidoSugeridoEndpoint = '/api/HerramientaCompras_Nuevo';
+  private readonly proveedoresEndpoint = `${environment.apiBase}/GetProveedores`;
+  private readonly detalleEndpoint = `${environment.apiBase}/GetDetalleCotizacion`;
+  private readonly insertarDetalleEndpoint = `${environment.apiBase}/InsertarDetalleCotizacion`;
+  private readonly finalizarEndpoint = `${environment.apiBase}/FinalizarCotizacion`;
+  private readonly cotizacionesEndpoint = `${environment.apiBase}/GetCotizaciones`;
+  private readonly cotizacionesSinFinalizarEndpoint = `${environment.apiBase}/GetCotizacionesSF`;
+  private readonly pedidoSugeridoEndpoint = `${environment.apiBase}/HerramientaCompras_Nuevo`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -142,7 +143,7 @@ export class CotizacionesService {
   }
 
   insertarCotizacion(payload: InsertCotizacionPayload): Observable<number> {
-    return this.http.post<InsertCotizacionApiResponse>('/api/InsertCotizacion', payload).pipe(
+    return this.http.post<InsertCotizacionApiResponse>(`${environment.apiBase}/InsertCotizacion`, payload).pipe(
       map((res) => res.response?.data ?? 0),
       catchError((error) => {
         console.error('InsertCotizacion error', error);

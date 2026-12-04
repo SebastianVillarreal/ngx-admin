@@ -28,6 +28,11 @@ const routes: Routes = [{
         .then(m => m.ComprasModule),
     },
     {
+      path: 'bancos',
+      loadChildren: () => import('./bancos/bancos.module')
+        .then(m => m.BancosModule),
+    },
+    {
       path: 'recibo',
       loadChildren: () => import('./recibo/recibo.module')
         .then(m => m.ReciboModule),

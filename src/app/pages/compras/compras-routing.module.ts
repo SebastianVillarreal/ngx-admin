@@ -16,12 +16,18 @@ import { PreciosProgramadosComponent } from './precios-programados/precios-progr
 import { IepsEspecialComponent } from './ieps-especial/ieps-especial.component';
 import { IepsEspecialCrudComponent } from './ieps-especial/tabs/ieps-especial-crud.component';
 import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial-reporte.component';
+import { FondosComponent } from './fondos/fondos.component';
+import { FondosComercialesComponent } from './fondos/fondos-comerciales.component';
+import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
 
 const routes: Routes = [
   {
     path: '',
     component: ComprasComponent,
     children: [
+      { path: 'fondos', component: FondosComponent },
+      { path: 'fondos/comerciales', component: FondosComercialesComponent },
+      { path: 'fondos/nota-de-cargo', component: NotaDeCargoComponent },
       {
         path: 'articulos',
         component: ArticulosComponent,

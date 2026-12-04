@@ -1,0 +1,126 @@
+<nb-card>
+  <nb-card-header>Conciliación de fichas vs. bancos</nb-card-header>
+  <nb-card-body>
+    <form (ngSubmit)="buscar()">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="fecha-inicial">Fecha inicial</label>
+          <input nbInput fullWidth type="date" id="fecha-inicial" name="fechaInicial" [(ngModel)]="fechaInicial"
+                 [disabled]="loading" required />
+        </div>
+        <div class="field">
+          <label for="fecha-final">Fecha final</label>
+          <input nbInput fullWidth type="date" id="fecha-final" name="fechaFinal" [(ngModel)]="fechaFinal"
+                 [disabled]="loading" required />
+        </div>
+        <button nbButton status="primary" size="small" type="submit" [disabled]="loading">Buscar</button>
+      </div>
+      <nb-alert status="warning" class="date-error" *ngIf="errorFechas">{{ errorFechas }}</nb-alert>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<div class="summary" *ngIf="!loading && !error">
+  <nb-card>
+    <nb-card-body>
+      <span>Conciliados</span>
+      <strong>{{ entero.format(resumen.conciliados) }}</strong>
+      <span>{{ moneda.format(resumen.importeConciliado) }}</span>
+    </nb-card-body>
+  </nb-card>
+  <nb-card>
+    <nb-card-body>
+      <span>Pendientes</span>
+      <strong>{{ entero.format(resumen.pendientes) }}</strong>
+      <span>{{ moneda.format(resumen.importePendiente) }}</span>
+    </nb-card-body>
+  </nb-card>
+  <nb-card>
+    <nb-card-body>
+      <span>Importe total</span>
+      <strong>{{ moneda.format(resumen.importe) }}</strong>
+      <span>{{ entero.format(items.length) }} registros</span>
+    </nb-card-body>
+  </nb-card>
+  <nb-card>
+    <nb-card-body>
+      <span>Días promedio</span>
+      <strong>{{ promedio.format(resumen.diasPromedio) }}</strong>
+      <span>Fecha de venta vs. banco</span>
+    </nb-card-body>
+  </nb-card>
+</div>
+
+<nb-card>
+  <nb-card-header>
+    <ngx-table-toolbar
+      [searchTerm]="searchTerm"
+      searchPlaceholder="Buscar en resultados"
+      [loading]="loading"
+      [pageSize]="pageSize"
+      [exportDisabled]="!displayItems.length"
+      (searchTermChange)="onSearch($event)"
+      (pageSizeChange)="cambiarTamano($event)"
+      (refresh)="buscar()"
+      (export)="exportar()">
+    </ngx-table-toolbar>
+  </nb-card-header>
+  <nb-card-body [attr.aria-busy]="loading">
+    <p *ngIf="loading" role="status">Consultando conciliación…</p>
+    <nb-alert *ngIf="error" status="danger" role="alert">
+      <div class="error-wrap">
+        <span>{{ error }}</span>
+        <button nbButton type="button" status="primary" size="small" outline (click)="buscar()">Reintentar</button>
+      </div>
+    </nb-alert>
+
+    <ng-container *ngIf="!loading && !error">
+      <p class="empty-state" *ngIf="!displayItems.length" role="status">
+        {{ items.length ? 'La búsqueda no tiene coincidencias.' : 'No hay resultados para las fechas seleccionadas.' }}
+      </p>
+      <ng-container *ngIf="displayItems.length">
+        <div class="table-wrap">
+          <table class="listas-table" aria-label="Fichas y movimientos bancarios">
+            <thead>
+              <tr>
+                <th *ngFor="let column of columns" scope="col" [class.numeric]="column.numeric"
+                    [attr.aria-sort]="sortKey === column.key ? sortDirection : null">
+                  <button type="button" (click)="ordenar(column.key)">
+                    {{ column.label }}
+                    <span aria-hidden="true">{{ sortKey === column.key ? (sortDirection === 'ascending' ? '↑' : '↓') : '↕' }}</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of paginatedItems; trackBy: trackByItem">
+                <td *ngFor="let column of columns" [class.numeric]="column.numeric" [ngSwitch]="column.key">
+                  <ng-container *ngSwitchCase="'Importe'">{{ moneda.format(item.Importe || 0) }}</ng-container>
+                  <span *ngSwitchCase="'EstatusConciliacion'" class="status-label"
+                        [class.reconciled]="esConciliado(item)">{{ item.EstatusConciliacion }}</span>
+                  <ng-container *ngSwitchDefault>{{ item[column.key] }}</ng-container>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th colspan="3" class="numeric" scope="row">Importe total del periodo</th>
+                <td class="numeric">{{ moneda.format(resumen.importe) }}</td>
+                <td colspan="7"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <ngx-table-pagination
+          [totalItems]="displayItems.length"
+          [rangeStart]="pageStart"
+          [rangeEnd]="pageEnd"
+          [page]="page"
+          [totalPages]="totalPages"
+          (previous)="page = page - 1"
+          (next)="page = page + 1">
+        </ngx-table-pagination>
+      </ng-container>
+    </ng-container>
+  </nb-card-body>
+</nb-card>

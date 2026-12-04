@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -241,19 +242,19 @@ interface ExistenciasNegativasApiResponse {
 
 @Injectable({ providedIn: 'root' })
 export class TraspasosService {
-  private readonly nuevoTraspasoEndpoint = '/api/INV_NuevoTraspaso';
-  private readonly insertRenglonEndpoint = '/api/INV_InsertRenglonTraspaso';
-  private readonly detalleEndpoint = '/api/GetDetalleTraspasosEnTransito';
-  private readonly finalizarEndpoint = '/api/INV_EnviarTraspaso';
-  private readonly pendientesEndpoint = '/api/INV_GetTraspasosPendientesRecibir';
-  private readonly actualizarCantidadEndpoint = '/api/INV_UpdateCantidadRecibidaTraspaso';
-  private readonly recibirTraspasoEndpoint = '/api/INV_RecibirTraspaso';
-  private readonly traspasosEnTransitoEndpoint = '/api/GetTraspasosEnTransito';
-  private readonly traspasosEnviadosEndpoint = '/api/GetTraspasosEnviados';
-  private readonly traspasosConDiferenciaEndpoint = '/api/GetDiferenciasTraspasos';
-  private readonly existenciasEndpoint = '/api/INV_GetFechasCierre';
-  private readonly existenciaHoyEndpoint = '/api/GetExistenciaHoy';
-  private readonly existenciasNegativasEndpoint = '/api/GetExistenciasNegativas';
+  private readonly nuevoTraspasoEndpoint = `${environment.apiBase}/INV_NuevoTraspaso`;
+  private readonly insertRenglonEndpoint = `${environment.apiBase}/INV_InsertRenglonTraspaso`;
+  private readonly detalleEndpoint = `${environment.apiBase}/GetDetalleTraspasosEnTransito`;
+  private readonly finalizarEndpoint = `${environment.apiBase}/INV_EnviarTraspaso`;
+  private readonly pendientesEndpoint = `${environment.apiBase}/INV_GetTraspasosPendientesRecibir`;
+  private readonly actualizarCantidadEndpoint = `${environment.apiBase}/INV_UpdateCantidadRecibidaTraspaso`;
+  private readonly recibirTraspasoEndpoint = `${environment.apiBase}/INV_RecibirTraspaso`;
+  private readonly traspasosEnTransitoEndpoint = `${environment.apiBase}/GetTraspasosEnTransito`;
+  private readonly traspasosEnviadosEndpoint = `${environment.apiBase}/GetTraspasosEnviados`;
+  private readonly traspasosConDiferenciaEndpoint = `${environment.apiBase}/GetDiferenciasTraspasos`;
+  private readonly existenciasEndpoint = `${environment.apiBase}/INV_GetFechasCierre`;
+  private readonly existenciaHoyEndpoint = `${environment.apiBase}/GetExistenciaHoy`;
+  private readonly existenciasNegativasEndpoint = `${environment.apiBase}/GetExistenciasNegativas`;
 
   constructor(private readonly http: HttpClient) {}
 

@@ -34,6 +34,14 @@ export const MENU_ITEMS: NbMenuItem[] = [
     icon: 'shopping-bag-outline',
     children: [
       {
+        title: 'Fondos',
+        children: [
+          { title: 'Fondos por comprador', link: '/pages/compras/fondos' },
+          { title: 'Fondos comerciales', link: '/pages/compras/fondos/comerciales' },
+          { title: 'Nota de cargo', link: '/pages/compras/fondos/nota-de-cargo' },
+        ],
+      },
+      {
         title: 'Articulos',
         link: '/pages/compras/articulos',
         children: [
@@ -104,6 +112,24 @@ export const MENU_ITEMS: NbMenuItem[] = [
             link: '/pages/compras/ieps-especial/reporte',
           },
         ],
+      },
+    ],
+  },
+  {
+    title: 'Bancos',
+    icon: 'credit-card-outline',
+    children: [
+      {
+        title: 'Conciliación fichas vs. bancos',
+        link: '/pages/bancos/conciliacion',
+      },
+      {
+        title: 'Conciliación SPEI',
+        link: '/pages/bancos/conciliacion-spei',
+      },
+      {
+        title: 'Movimientos bancarios',
+        link: '/pages/bancos/movimientos-bancarios',
       },
     ],
   },

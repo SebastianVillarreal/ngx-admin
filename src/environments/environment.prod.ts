@@ -5,5 +5,5 @@
  */
 export const environment = {
   production: true,
-  apiBase: '/api',
+  apiBase: 'http://104.254.247.128:5001/api',
 };

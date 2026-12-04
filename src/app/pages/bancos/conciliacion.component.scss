@@ -1,0 +1,96 @@
+.filters-grid,
+.summary {
+  display: grid;
+  gap: 1rem;
+}
+
+.filters-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+
+.field,
+.summary nb-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label,
+.summary span,
+.empty-state {
+  color: var(--text-hint-color);
+}
+
+.date-error {
+  margin: 1rem 0 0;
+}
+
+.summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.summary strong {
+  font-size: 1.2rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+
+.listas-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listas-table th,
+.listas-table td {
+  padding: 0.7rem;
+  border-bottom: 1px solid var(--divider-color);
+  white-space: nowrap;
+}
+
+.listas-table thead th {
+  color: var(--text-hint-color);
+  font-size: 0.8rem;
+}
+
+.listas-table thead button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.listas-table .numeric {
+  text-align: right;
+}
+
+.error-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.status-label {
+  color: var(--text-warning-color);
+}
+
+.status-label.reconciled {
+  color: var(--text-success-color);
+}
+
+@media (max-width: 600px) {
+  .filters-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters-grid button {
+    justify-self: end;
+  }
+}

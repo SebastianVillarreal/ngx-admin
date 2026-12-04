@@ -1,0 +1,68 @@
+<nb-card>
+  <nb-card-header>Nota de cargo · Registro de aportaciones</nb-card-header>
+  <nb-card-body>
+    <form (ngSubmit)="buscar()">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="fondo-folio-nota">Número de nota *</label>
+          <input nbInput fullWidth id="fondo-folio-nota" [formControl]="folio" [readOnly]="buscando || guardando" required />
+        </div>
+      </div>
+      <nb-alert *ngIf="errorBusqueda" status="warning" class="feedback" role="alert">{{ errorBusqueda }}</nb-alert>
+      <div class="actions">
+        <button nbButton status="primary" size="small" type="submit" [disabled]="buscando || guardando">
+          {{ buscando ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </div>
+    </form>
+    <nb-alert *ngIf="mensaje" status="success" class="feedback" role="status">{{ mensaje }}</nb-alert>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="nota as detalle">
+  <nb-card-header>Detalle de la nota {{ detalle.IdNota }}</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="registro" (ngSubmit)="guardar()">
+      <div class="filters-grid">
+        <div class="field"><label for="fondo-nota-fecha">Fecha</label><input nbInput fullWidth id="fondo-nota-fecha" [value]="detalle.Fecha" readonly /></div>
+        <div class="field"><label for="fondo-nota-valor">Valor</label><input nbInput fullWidth id="fondo-nota-valor" [value]="moneda.format(valor)" readonly /></div>
+        <div class="field"><label for="fondo-nota-proveedor">Proveedor</label><input nbInput fullWidth id="fondo-nota-proveedor" [value]="detalle.Proveedor" readonly /></div>
+        <div class="field">
+          <label id="fondo-nota-comprador">Comprador *</label>
+          <nb-select fullWidth formControlName="comprador" aria-labelledby="fondo-nota-comprador"
+                     placeholder="Selecciona comprador">
+            <nb-option *ngFor="let comprador of compradores" [value]="comprador.Id">{{ comprador.NombreUsuario }}</nb-option>
+          </nb-select>
+          <span *ngIf="registro.controls.comprador.touched && registro.controls.comprador.invalid">Selecciona el comprador.</span>
+        </div>
+        <div class="field">
+          <label for="fondo-nota-comentarios">Comentarios</label>
+          <input nbInput fullWidth id="fondo-nota-comentarios" formControlName="comentarios" />
+        </div>
+      </div>
+      <p *ngIf="cargandoCompradores" role="status">Cargando compradores…</p>
+      <nb-alert *ngIf="errorCompradores" status="danger" class="feedback">
+        <div class="state-action">
+          <span>{{ errorCompradores }}</span>
+          <button nbButton outline status="primary" size="small" type="button" (click)="cargarCompradores()">Reintentar</button>
+        </div>
+      </nb-alert>
+      <nb-alert *ngIf="errorRegistro" status="danger" class="feedback" role="alert">{{ errorRegistro }}</nb-alert>
+      <div class="actions">
+        <button nbButton status="success" type="submit" [disabled]="guardando || cargandoCompradores">
+          {{ guardando ? 'Registrando…' : 'Registrar aportación' }}
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-card>
+  <nb-card-header>Lista de aportaciones</nb-card-header>
+  <nb-card-body>
+    <ngx-tabla-datos label="Lista de aportaciones" filename="aportaciones-fondos.xlsx" [items]="aportaciones"
+      [columns]="columnas" defaultSort="FolioMovimiento" [loading]="cargandoAportaciones" [error]="errorAportaciones"
+      (refresh)="cargarAportaciones()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
