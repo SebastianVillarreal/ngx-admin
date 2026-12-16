@@ -24,6 +24,7 @@ import { EditarArticuloComponent } from './articulos/editar-articulo.component';
 import { CambiosPrecioComponent } from './articulos/cambios-precio.component';
 import { NuevoArticuloComponent } from './articulos/nuevo-articulo.component';
 import { CotizacionesComponent } from './cotizaciones/cotizaciones.component';
+import { CotizacionRenglonesComponent } from './cotizaciones/cotizacion-renglones.component';
 import { CotizacionesListaComponent } from './cotizaciones/cotizaciones-lista.component';
 import { CotizacionesPedidoSugeridoComponent } from './cotizaciones/cotizaciones-pedido-sugerido.component';
 import { CotizacionesSinFinalizarComponent } from './cotizaciones/cotizaciones-sin-finalizar.component';
@@ -38,6 +39,9 @@ import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial
 import { TablaDatosComponent } from '../../@theme/components/tabla-datos/tabla-datos.component';
 import { FondosComponent } from './fondos/fondos.component';
 import { FondosComercialesComponent } from './fondos/fondos-comerciales.component';
+import { FoliosFondoComponent } from './fondos/folios-fondo.component';
+import { ImportarOcComponent } from './ordenes-compra/importar-oc.component';
+import { MonitoreoEntradasComponent } from './ordenes-compra/monitoreo-entradas.component';
 import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
 
 @NgModule({
@@ -69,6 +73,7 @@ import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
     NuevoArticuloComponent,
     CotizacionesComponent,
     CotizacionesListaComponent,
+    CotizacionRenglonesComponent,
     CotizacionesPedidoSugeridoComponent,
     CotizacionesSinFinalizarComponent,
     ListaPreciosDetalleComponent,
@@ -82,6 +87,9 @@ import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
     FondosComponent,
     FondosComercialesComponent,
     NotaDeCargoComponent,
+    FoliosFondoComponent,
+    ImportarOcComponent,
+    MonitoreoEntradasComponent,
   ],
 })
 export class ComprasModule { }

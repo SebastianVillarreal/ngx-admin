@@ -90,6 +90,7 @@ export interface ExistenciaArticulo {
   UMedida: string;
   Existencia: number;
   Costo: number;
+  CantidadCaja?: number;
 }
 
 interface ExistenciaArticuloApiResponse {

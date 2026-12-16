@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
 import {
@@ -6,6 +7,7 @@ import {
   CotizacionResumen,
   DetalleCotizacionItem,
   ProveedorDto,
+  TotalesCotizacion,
 } from './cotizaciones.service';
 import { exportMasterDetailPdf, PdfTableColumn } from '../../../@core/utils/master-detail-pdf.util';
 
@@ -32,7 +34,7 @@ interface CotizacionPdfContext {
   styleUrls: ['./cotizaciones-lista.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CotizacionesListaComponent implements OnInit {
+export class CotizacionesListaComponent implements OnInit, OnDestroy {
   proveedores: ProveedorOption[] = [];
   proveedoresLoading = false;
   proveedoresError = '';
@@ -45,7 +47,13 @@ export class CotizacionesListaComponent implements OnInit {
   cotizacionSeleccionada?: CotizacionResumen;
   detalleSeleccionado: DetalleCotizacionItem[] = [];
   detalleLoading = false;
+  guardandoRenglones = false;
   detalleError = '';
+  totales?: TotalesCotizacion;
+  totalesLoading = false;
+  totalesError = '';
+  private detalleSub?: Subscription;
+  private totalesSub?: Subscription;
 
   get totalDetalleSeleccionado(): number {
     return this.detalleSeleccionado.reduce((acc, item) => acc + (Number(item?.Total) || 0), 0);
@@ -60,11 +68,18 @@ export class CotizacionesListaComponent implements OnInit {
     this.cargarProveedores();
   }
 
+  ngOnDestroy(): void {
+    this.detalleSub?.unsubscribe();
+    this.totalesSub?.unsubscribe();
+  }
+
   onProveedorChange(proveedorId: string): void {
+    if (this.guardandoRenglones) {
+      return;
+    }
+    this.limpiarDetalle();
     this.proveedorSeleccionado = proveedorId || '';
     this.cotizacionSeleccionada = undefined;
-    this.detalleSeleccionado = [];
-    this.detalleError = '';
 
     if (!this.proveedorSeleccionado) {
       this.cotizaciones = [];
@@ -80,13 +95,12 @@ export class CotizacionesListaComponent implements OnInit {
       return;
     }
 
+    this.limpiarDetalle();
     this.cotizacionSeleccionada = cotizacion;
     this.detalleLoading = true;
-    this.detalleError = '';
-    this.detalleSeleccionado = [];
     this.cdr.markForCheck();
 
-    this.cotizacionesService
+    this.detalleSub = this.cotizacionesService
       .obtenerDetalleCotizacion(String(cotizacion.Id))
       .pipe(
         finalize(() => {
@@ -102,6 +116,48 @@ export class CotizacionesListaComponent implements OnInit {
           this.detalleError = error.message;
         },
       });
+    this.cargarTotales();
+  }
+
+  actualizarEstatus(estatus: number): void {
+    if (!this.cotizacionSeleccionada) {
+      return;
+    }
+    const nombres: Record<number, string> = { 2: 'Finalizada sin recibir', 3: 'Recibida' };
+    const cotizacion = { ...this.cotizacionSeleccionada, Estatus: estatus, NombreEstatus: nombres[estatus] ?? 'Estado actualizado' };
+    this.cotizacionSeleccionada = cotizacion;
+    this.cotizaciones = this.cotizaciones.map(item => item.Id === cotizacion.Id ? cotizacion : item);
+    this.cdr.markForCheck();
+  }
+
+  cargarTotales(): void {
+    if (!this.cotizacionSeleccionada || this.totalesLoading) {
+      return;
+    }
+
+    this.totalesLoading = true;
+    this.totalesError = '';
+    this.totalesSub = this.cotizacionesService.obtenerTotalesCotizacion(this.cotizacionSeleccionada.Id).pipe(
+      finalize(() => {
+        this.totalesLoading = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
+      next: (totales) => { this.totales = totales; },
+      error: (error) => {
+        this.totalesError = error?.error?.message || error?.message || 'No se pudieron cargar los totales.';
+      },
+    });
+    this.cdr.markForCheck();
+  }
+
+  private limpiarDetalle(): void {
+    this.detalleSub?.unsubscribe();
+    this.totalesSub?.unsubscribe();
+    this.detalleSeleccionado = [];
+    this.detalleError = '';
+    this.totales = undefined;
+    this.totalesError = '';
   }
 
   onExportarPdf(): void {

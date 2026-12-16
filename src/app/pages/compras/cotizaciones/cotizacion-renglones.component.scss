@@ -1,0 +1,58 @@
+.alta-renglon {
+  margin-block: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.buscar-articulo,
+.confirmacion,
+.acciones-editor,
+.acciones-fila {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.buscar-articulo {
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.buscar-articulo .field {
+  flex: 1 1 16rem;
+}
+
+.campos-renglon {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.acciones-editor {
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.confirmacion {
+  justify-content: space-between;
+}
+
+.cantidad {
+  width: 6rem;
+}
+
+.dialogo-descuentos {
+  width: min(64rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  margin: 0;
+}
+
+.dialogo-descuentos nb-card-body {
+  min-height: 0;
+  overflow: auto;
+}

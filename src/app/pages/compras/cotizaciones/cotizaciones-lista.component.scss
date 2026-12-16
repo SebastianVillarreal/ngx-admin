@@ -74,3 +74,36 @@
   font-size: 0.85rem;
   margin-top: 0.5rem;
 }
+
+.resumen-cotizacion {
+  max-width: 22rem;
+  margin: 1rem 0 0 auto;
+}
+
+.resumen-importes {
+  margin: 0;
+}
+
+.resumen-importes > div,
+.resumen-error {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.resumen-error {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.resumen-importes dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.importe-total {
+  border-top: 1px solid var(--divider-color);
+  font-weight: 700;
+}

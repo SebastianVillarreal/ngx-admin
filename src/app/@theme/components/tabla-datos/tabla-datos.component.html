@@ -31,10 +31,15 @@
       <tbody>
         <tr *ngFor="let item of paginatedItems; trackBy: trackByItem">
           <td *ngFor="let column of columns" [class.numeric]="column.format === 'moneda'">
-            <span [class.status-label]="column.format === 'estatus' || column.format === 'coincide'"
-                  [class.reconciled]="texto(item, column).toUpperCase() === 'CONCILIADO' || texto(item, column) === 'Sí'">
-              {{ texto(item, column) }}
-            </span>
+            <ng-container *ngIf="cellTemplates[column.key] as celda; else valorCelda">
+              <ng-container *ngTemplateOutlet="celda; context: { $implicit: item }"></ng-container>
+            </ng-container>
+            <ng-template #valorCelda>
+              <span [class.status-label]="column.format === 'estatus' || column.format === 'coincide'"
+                    [class.reconciled]="texto(item, column).toUpperCase() === 'CONCILIADO' || texto(item, column) === 'Sí'">
+                {{ texto(item, column) }}
+              </span>
+            </ng-template>
           </td>
           <td *ngIf="actions">
             <ng-container *ngTemplateOutlet="actions; context: { $implicit: item }"></ng-container>

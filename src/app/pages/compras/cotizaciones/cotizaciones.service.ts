@@ -47,6 +47,36 @@ export interface DetalleCotizacionItem {
   PorcentajeDescuento: string;
 }
 
+export interface TotalesCotizacion {
+  Subtotal: number;
+  Iva: number;
+  Ieps: number;
+  Descuento: number;
+  Total: number;
+}
+
+interface TotalesCotizacionApiResponse {
+  success: boolean;
+  message?: string;
+  response?: { data?: TotalesCotizacion[] };
+}
+
+export const ESTATUS_COTIZACION_CREADA = 1;
+
+export interface DescuentoRenglonCotizacion {
+  Id: number;
+  Consecutivo: number;
+  PorcentajeDescuento: number;
+  Costo: number;
+  Fecha: string;
+}
+
+interface RespuestaRenglones<T> {
+  success: boolean;
+  message?: string;
+  response?: { data?: T };
+}
+
 export interface InsertDetalleCotizacionPayload {
   IdCotizacion: string;
   Codigo: string;
@@ -124,7 +154,6 @@ interface CotizacionesSinFinalizarApiResponse {
 export class CotizacionesService {
   private readonly proveedoresEndpoint = `${environment.apiBase}/GetProveedores`;
   private readonly detalleEndpoint = `${environment.apiBase}/GetDetalleCotizacion`;
-  private readonly insertarDetalleEndpoint = `${environment.apiBase}/InsertarDetalleCotizacion`;
   private readonly finalizarEndpoint = `${environment.apiBase}/FinalizarCotizacion`;
   private readonly cotizacionesEndpoint = `${environment.apiBase}/GetCotizaciones`;
   private readonly cotizacionesSinFinalizarEndpoint = `${environment.apiBase}/GetCotizacionesSF`;
@@ -153,13 +182,7 @@ export class CotizacionesService {
   }
 
   insertarDetalleCotizacion(payload: InsertDetalleCotizacionPayload): Observable<boolean> {
-    return this.http.post<DetalleCotizacionApiResponse>(this.insertarDetalleEndpoint, payload).pipe(
-      map((res) => Boolean(res?.success)),
-      catchError((error) => {
-        console.error('InsertarDetalleCotizacion error', error);
-        return throwError(() => new Error('No se pudo agregar el detalle.'));
-      }),
-    );
+    return this.mutarRenglon('InsertarDetalleCotizacion', payload, 'registro insertado').pipe(map(() => true));
   }
 
   obtenerDetalleCotizacion(idCotizacion: string): Observable<DetalleCotizacionItem[]> {
@@ -168,6 +191,79 @@ export class CotizacionesService {
       catchError((error) => {
         console.error('GetDetalleCotizacion error', error);
         return throwError(() => new Error('No se pudo obtener el detalle de la cotización.'));
+      }),
+    );
+  }
+
+  obtenerEstatusCotizacion(Id: number): Observable<number> {
+    return this.http.post<RespuestaRenglones<Array<{ Id: number; Estatus: number }>>>(
+      `${environment.apiBase}/GetCotizacionById`, { Id },
+    ).pipe(map((respuesta) => {
+      const datos = respuesta?.response?.data;
+      const cotizacion = Array.isArray(datos) ? datos.find(item => item.Id === Id) : undefined;
+      if (!respuesta?.success || !cotizacion || !Number.isInteger(cotizacion.Estatus)) {
+        throw new Error('No se pudo confirmar el estado de la cotización.');
+      }
+      return cotizacion.Estatus;
+    }));
+  }
+
+  actualizarCantidad(IdRenglon: number, Cantidad: number): Observable<void> {
+    return this.mutarRenglon('UpdateCantidadCotizacion', { IdRenglon, Cantidad }, true);
+  }
+
+  actualizarCantidadSinCargo(IdRenglon: number, Cantidad: number): Observable<void> {
+    return this.mutarRenglon('InsertMercanciaSinCargoCot', { IdRenglon, Cantidad }, true);
+  }
+
+  eliminarRenglon(Id: number): Observable<void> {
+    return this.mutarRenglon('EliminarRenglonCotizacion', { Id }, 1);
+  }
+
+  obtenerDescuentos(idRenglon: number): Observable<DescuentoRenglonCotizacion[]> {
+    return this.http.get<RespuestaRenglones<DescuentoRenglonCotizacion[]>>(
+      `${environment.apiBase}/GetDescuentosRenglonCotizacion`,
+      { params: new HttpParams().set('id_renglon', String(idRenglon)) },
+    ).pipe(map((respuesta) => {
+      const descuentos = respuesta?.response?.data;
+      if (!respuesta?.success || !Array.isArray(descuentos)) {
+        throw new Error(respuesta?.message || 'No se pudieron cargar los descuentos del renglón.');
+      }
+      return descuentos;
+    }));
+  }
+
+  agregarDescuento(IdRenglon: number, Descuento: number): Observable<void> {
+    return this.mutarRenglon('InsertarDescuentoRenglonCotizacion', { IdRenglon, Descuento }, true);
+  }
+
+  eliminarDescuento(IdDescuento: number): Observable<void> {
+    return this.mutarRenglon('EliminarDescuentoRenglon', { IdDescuento }, 1);
+  }
+
+  private mutarRenglon(endpoint: string, payload: object, esperado: true | 1 | 'registro insertado'): Observable<void> {
+    return this.http.post<RespuestaRenglones<string | boolean | number>>(
+      `${environment.apiBase}/${endpoint}`, payload,
+    ).pipe(map((respuesta) => {
+      const resultado = String(respuesta?.response?.data ?? '').trim().toLowerCase();
+      if (!respuesta?.success || resultado !== String(esperado)) {
+        throw new Error('La API no confirmó el cambio en los renglones de la cotización.');
+      }
+    }));
+  }
+
+  obtenerTotalesCotizacion(idCotizacion: number): Observable<TotalesCotizacion> {
+    return this.http.post<TotalesCotizacionApiResponse>(`${environment.apiBase}/GetTotalesCotizacion`, null, {
+      params: new HttpParams().set('idCotizacion', String(idCotizacion)),
+    }).pipe(
+      map((respuesta) => {
+        const totales = respuesta?.response?.data?.[0];
+        if (!respuesta?.success || !totales) {
+          throw new Error(respuesta?.success
+            ? 'No hay importes disponibles para esta cotización.'
+            : respuesta?.message || 'No se pudieron cargar los totales de la cotización.');
+        }
+        return totales;
       }),
     );
   }

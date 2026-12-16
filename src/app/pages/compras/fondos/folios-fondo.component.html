@@ -1,0 +1,150 @@
+<nb-card *ngIf="vista === 'cargo'; else filtrosBitacora">
+  <nb-card-header>{{ titulo }} · Registrar folio</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="registro" (ngSubmit)="importar(archivo)">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="cargo-archivo">Documento Excel *</label>
+          <input nbInput fullWidth id="cargo-archivo" type="file" accept=".xlsx" #archivo
+                 (change)="elegirArchivo(archivo)" [disabled]="importando" />
+          <small *ngIf="registro.controls.archivo.touched && registro.controls.archivo.invalid">Selecciona el archivo.</small>
+          <a href="assets/Importador_fondos.xlsx" download>Descargar importador</a>
+        </div>
+        <div class="field">
+          <label for="cargo-inicio">Fecha inicial *</label>
+          <input nbInput fullWidth id="cargo-inicio" type="date" formControlName="fechaInicial" />
+          <small *ngIf="registro.controls.fechaInicial.touched && registro.controls.fechaInicial.invalid">Captura la fecha inicial.</small>
+        </div>
+        <div class="field">
+          <label for="cargo-fin">Fecha final *</label>
+          <input nbInput fullWidth id="cargo-fin" type="date" formControlName="fechaFinal" />
+          <small *ngIf="registro.controls.fechaFinal.touched && registro.controls.fechaFinal.invalid">Captura la fecha final.</small>
+          <small *ngIf="registro.controls.fechaFinal.touched && registro.controls.fechaFinal.value &&
+                        registro.controls.fechaInicial.value > registro.controls.fechaFinal.value">
+            La fecha final debe ser igual o posterior a la inicial.
+          </small>
+        </div>
+        <div class="field">
+          <label for="cargo-descripcion">Descripción *</label>
+          <input nbInput fullWidth id="cargo-descripcion" formControlName="descripcion" maxlength="300" />
+          <small *ngIf="registro.controls.descripcion.touched && registro.controls.descripcion.invalid">Captura la descripción.</small>
+        </div>
+        <div class="field">
+          <label for="cargo-buscar-proveedor">Buscar proveedor</label>
+          <input nbInput fullWidth id="cargo-buscar-proveedor" [(ngModel)]="filtroProveedor"
+                 [ngModelOptions]="{standalone: true}" [disabled]="importando || cargandoProveedores" />
+          <label id="cargo-proveedor">Proveedor *</label>
+          <nb-select fullWidth formControlName="proveedor" placeholder="Selecciona proveedor" aria-labelledby="cargo-proveedor">
+            <nb-option *ngFor="let item of proveedoresFiltrados" [value]="item.Id">{{ item.nombre }}</nb-option>
+          </nb-select>
+          <small *ngIf="registro.controls.proveedor.touched && registro.controls.proveedor.invalid">Selecciona el proveedor.</small>
+        </div>
+        <div class="field">
+          <span id="cargo-sucursales">Sucursales *</span>
+          <div class="sucursales" role="group" aria-labelledby="cargo-sucursales">
+            <nb-checkbox formControlName="matriz">Matriz</nb-checkbox>
+            <nb-checkbox formControlName="mina">Suc. Mina</nb-checkbox>
+          </div>
+          <small *ngIf="registro.touched && !registro.controls.matriz.value && !registro.controls.mina.value">
+            Selecciona al menos una sucursal.
+          </small>
+        </div>
+      </div>
+
+      <p *ngIf="cargandoProveedores" role="status">Cargando proveedores…</p>
+      <nb-alert *ngIf="errorProveedores" status="danger" class="feedback">
+        <div class="state-action">
+          <span>{{ errorProveedores }}</span>
+          <button nbButton status="primary" outline size="small" type="button" (click)="cargarProveedores()">Reintentar</button>
+        </div>
+      </nb-alert>
+      <nb-alert *ngIf="errorImportacion" status="danger" class="feedback" role="alert">{{ errorImportacion }}</nb-alert>
+      <nb-alert *ngIf="importacion as resultado" [status]="resultado.Errores?.length || resultado.Omitidas ? 'warning' : 'success'"
+                class="feedback" role="status">
+        Folio {{ resultado.Folio }}. Leídas: {{ resultado.TotalLeidas }}. Insertadas: {{ resultado.Insertadas }}.
+        Omitidas: {{ resultado.Omitidas }}.
+        <ul *ngIf="resultado.Errores?.length">
+          <li *ngFor="let observacion of resultado.Errores">{{ observacion }}</li>
+        </ul>
+      </nb-alert>
+      <div class="actions">
+        <button nbButton status="success" type="submit"
+                [disabled]="importando || aplicando || cargando || cargandoProveedores || !!errorProveedores">
+          {{ importando ? 'Importando…' : 'Cargar archivo' }}
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<ng-template #filtrosBitacora>
+  <nb-card>
+    <nb-card-header>{{ titulo }}</nb-card-header>
+    <nb-card-body>
+      <form [formGroup]="periodo" (ngSubmit)="cargarFolios()">
+        <div class="filters-grid">
+          <div class="field">
+            <label for="folios-inicio">Fecha inicial *</label>
+            <input nbInput fullWidth id="folios-inicio" type="date" formControlName="inicio" />
+          </div>
+          <div class="field">
+            <label for="folios-fin">Fecha final *</label>
+            <input nbInput fullWidth id="folios-fin" type="date" formControlName="fin" />
+          </div>
+        </div>
+        <nb-alert *ngIf="errorPeriodo" status="warning" class="feedback" role="alert">{{ errorPeriodo }}</nb-alert>
+        <div class="actions">
+          <button nbButton status="primary" type="submit" [disabled]="cargando || cargandoDetalle">Consultar</button>
+        </div>
+      </form>
+    </nb-card-body>
+  </nb-card>
+</ng-template>
+
+<nb-card *ngIf="porAplicar as folio">
+  <nb-card-header>Aplicar descuento al folio {{ folio.Folio }}</nb-card-header>
+  <nb-card-body>
+    <p>{{ folio.Descripcion }} · {{ folio.Proveedor }}</p>
+    <nb-alert *ngIf="errorAplicacion" status="danger" role="alert">{{ errorAplicacion }}</nb-alert>
+    <div class="actions">
+      <button nbButton status="basic" outline type="button" [disabled]="aplicando" (click)="porAplicar = undefined">Cancelar</button>
+      <button nbButton status="success" type="button" [disabled]="aplicando || importando || cargando" (click)="aplicar(folio)">
+        {{ aplicando ? 'Aplicando…' : 'Confirmar descuento' }}
+      </button>
+    </div>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="seleccionado as folio">
+  <nb-card-header class="state-action">
+    <span>Detalle del folio {{ folio.Folio }}</span>
+    <button nbButton status="basic" outline size="small" type="button" [disabled]="cargandoDetalle"
+            (click)="seleccionado = undefined">Cerrar</button>
+  </nb-card-header>
+  <nb-card-body>
+    <ngx-tabla-datos label="Detalle del folio" [filename]="'detalle-' + vista + '-' + folio.Folio + '.xlsx'"
+      [items]="detalle" [columns]="columnasDetalle" defaultSort="Articulo" sortInicial="ascending"
+      [totals]="totalesDetalle" [loading]="cargandoDetalle" [error]="errorDetalle" (refresh)="verDetalle(folio)">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="consultado">
+  <nb-card-header>Folios</nb-card-header>
+  <nb-card-body>
+    <nb-alert *ngIf="mensajeAplicacion" status="success" role="status">{{ mensajeAplicacion }}</nb-alert>
+    <ng-template #acciones let-folio>
+      <div class="row-actions">
+        <button nbButton status="info" size="tiny" type="button" [disabled]="cargandoDetalle || aplicando"
+                [attr.aria-label]="'Ver folio ' + folio.Folio" (click)="verDetalle(folio)">Ver</button>
+        <button *ngIf="vista === 'cargo' && !aplicados.has(folio.Folio)" nbButton status="primary" size="tiny" type="button"
+                [disabled]="aplicando || importando" (click)="porAplicar = folio; errorAplicacion = ''">Aplicar</button>
+        <span *ngIf="vista === 'cargo' && aplicados.has(folio.Folio)">Aplicado</span>
+      </div>
+    </ng-template>
+    <ngx-tabla-datos [label]="titulo" [filename]="vista + '.xlsx'" [items]="folios" [columns]="columnas"
+      [actions]="acciones" defaultSort="Folio" [loading]="cargando" [error]="errorFolios"
+      (refresh)="!aplicando && !importando && !cargandoDetalle && cargarFolios()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>

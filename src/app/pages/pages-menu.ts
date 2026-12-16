@@ -39,6 +39,9 @@ export const MENU_ITEMS: NbMenuItem[] = [
           { title: 'Fondos por comprador', link: '/pages/compras/fondos' },
           { title: 'Fondos comerciales', link: '/pages/compras/fondos/comerciales' },
           { title: 'Nota de cargo', link: '/pages/compras/fondos/nota-de-cargo' },
+          { title: 'Cargo a fondos', link: '/pages/compras/fondos/cargo-fondo' },
+          { title: 'Bitácora de cargos a fondos', link: '/pages/compras/fondos/bitacora-cargo-fondos' },
+          { title: 'Bitácora Sell Out', link: '/pages/compras/fondos/bitacora-sell-out' },
         ],
       },
       {
@@ -53,6 +56,13 @@ export const MENU_ITEMS: NbMenuItem[] = [
             title: 'Cambios de precio',
             link: '/pages/compras/articulos/cambios-precio',
           },
+        ],
+      },
+      {
+        title: 'Órdenes de compra',
+        children: [
+          { title: 'Importar órdenes', link: '/pages/compras/importar-oc' },
+          { title: 'Monitoreo de entradas', link: '/pages/compras/monitoreo-entradas' },
         ],
       },
       {

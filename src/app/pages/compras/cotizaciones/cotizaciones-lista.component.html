@@ -19,7 +19,7 @@
           [(ngModel)]="proveedorSeleccionado"
           name="proveedorListado"
           (selectedChange)="onProveedorChange($event)"
-          [disabled]="proveedoresLoading || !proveedores.length"
+          [disabled]="proveedoresLoading || !proveedores.length || guardandoRenglones"
         >
           <nb-option value="">Selecciona un proveedor</nb-option>
           <nb-option *ngFor="let proveedor of proveedores" [value]="proveedor.value">
@@ -60,7 +60,7 @@
             <td>{{ cotizacion.NombreEstatus }}</td>
             <td>{{ cotizacion.DiasRetraso }}</td>
             <td>
-              <button nbButton size="tiny" status="info" (click)="onVerDetalle(cotizacion)">
+              <button nbButton size="tiny" status="info" (click)="onVerDetalle(cotizacion)" [disabled]="guardandoRenglones">
                 Ver detalle
               </button>
             </td>
@@ -72,7 +72,7 @@
       </ng-template>
     </div>
 
-    <div class="detalle-consulta" *ngIf="cotizacionSeleccionada">
+    <div class="detalle-consulta" *ngIf="cotizacionSeleccionada as cotizacion">
       <div class="detalle-header">
         <h3>Detalle de la cotización {{ cotizacionSeleccionada?.Id }}</h3>
         <button
@@ -80,47 +80,35 @@
           size="small"
           status="success"
           (click)="onExportarPdf()"
-          [disabled]="detalleLoading || !detalleSeleccionado.length"
+          [disabled]="detalleLoading || guardandoRenglones || !detalleSeleccionado.length"
         >
           Exportar PDF
         </button>
       </div>
-      <div class="estado" *ngIf="detalleLoading">
-        <nb-spinner status="info"></nb-spinner>
-        <span>Cargando detalle…</span>
-      </div>
-      <nb-alert *ngIf="detalleError" status="danger">
-        {{ detalleError }}
-      </nb-alert>
-      <table class="table" *ngIf="!detalleLoading && detalleSeleccionado.length">
-        <thead>
-          <tr>
-            <th>Código</th>
-            <th>Descripción</th>
-            <th>Cantidad</th>
-            <th>Costo</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of detalleSeleccionado">
-            <td>{{ item.Codigo }}</td>
-            <td>{{ item.Descripcion }}</td>
-            <td>{{ item.Cantidad | number: '1.0-2' }}</td>
-            <td>{{ item.Costo | currency: 'MXN' }}</td>
-            <td>{{ item.Total | currency: 'MXN' }}</td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <th colspan="4" style="text-align: right;">Total</th>
-            <th>{{ totalDetalleSeleccionado | currency: 'MXN' }}</th>
-          </tr>
-        </tfoot>
-      </table>
-      <p class="hint-text" *ngIf="!detalleLoading && !detalleSeleccionado.length && !detalleError">
-        Esta cotización no tiene productos registrados.
-      </p>
+      <ngx-cotizacion-renglones
+        [cotizacion]="cotizacion" [items]="detalleSeleccionado" [loading]="detalleLoading" [error]="detalleError"
+        (actualizar)="onVerDetalle(cotizacion)" (estatusChange)="actualizarEstatus($event)"
+        (guardandoChange)="guardandoRenglones = $event">
+      </ngx-cotizacion-renglones>
+
+      <section class="resumen-cotizacion" aria-label="Importes de la cotización">
+        <p class="estado" *ngIf="totalesLoading" role="status">Cargando importes…</p>
+        <nb-alert *ngIf="totalesError" status="danger">
+          <div class="resumen-error">
+            <span>{{ totalesError }}</span>
+            <button nbButton status="primary" size="small" outline type="button" (click)="cargarTotales()">
+              Reintentar
+            </button>
+          </div>
+        </nb-alert>
+        <dl *ngIf="totales as importes" class="resumen-importes">
+          <div><dt>Subtotal</dt><dd>{{ importes.Subtotal | currency: 'MXN' }}</dd></div>
+          <div><dt>IVA</dt><dd>{{ importes.Iva | currency: 'MXN' }}</dd></div>
+          <div><dt>IEPS</dt><dd>{{ importes.Ieps | currency: 'MXN' }}</dd></div>
+          <div><dt>Descuento</dt><dd>{{ importes.Descuento | currency: 'MXN' }}</dd></div>
+          <div class="importe-total"><dt>Total</dt><dd>{{ importes.Total | currency: 'MXN' }}</dd></div>
+        </dl>
+      </section>
     </div>
   </nb-card-body>
 </nb-card>

@@ -59,6 +59,39 @@ export interface DetalleSellOut {
   TotalDescuento: number;
 }
 
+export type VistaFoliosFondo = 'cargo' | 'bitacora-cargos' | 'bitacora-sell-out';
+
+export interface FolioFondo {
+  Folio: number;
+  Descripcion: string;
+  Cantidad: number;
+  Monto: number;
+  Fecha?: string;
+  FechaInicial: string;
+  FechaFinal: string;
+  Proveedor?: string | number;
+  Usuario?: string;
+  IdNotaCargo?: number;
+}
+
+interface FolioBitacoraCargo extends Omit<FolioFondo, 'Descripcion' | 'Proveedor' | 'Usuario'> {
+  FolioDescripcion: string;
+  IdProveedor: number;
+  NombreUsuario: string;
+}
+
+interface ResultadoCargo {
+  Mensaje: string;
+  Folio: number;
+}
+
+export interface ResultadoImportacionCargo extends ResultadoCargo {
+  TotalLeidas: number;
+  Insertadas: number;
+  Omitidas: number;
+  Errores?: string[];
+}
+
 export interface FacturaFondo {
   Id: number;
   Factura: string;
@@ -198,6 +231,68 @@ export class FondosService {
     folio.sucursales.forEach(id => form.append('sucursales[]', id));
     return this.enviar<unknown>('COM_ImportarFolioSellOut', form).pipe(map(payload => {
       validar(payload, 'No se pudo importar el folio.', true);
+    }));
+  }
+
+  foliosFondo(vista: VistaFoliosFondo, pFechaInicial: string, pFechaFinal: string): Observable<FolioFondo[]> {
+    const periodo = { pFechaInicial, pFechaFinal };
+    switch (vista) {
+      case 'cargo':
+        return this.consultarLista('COM_GetFoliosCargosFondos');
+      case 'bitacora-sell-out':
+        return this.consultarLista('COM_GetBitacoraFoliosAportacionesSellOut', periodo);
+      case 'bitacora-cargos':
+        return this.consultarLista<FolioBitacoraCargo>('COM_GetBitacoraFolioCargoFondo', periodo).pipe(
+          map(items => items.map(item => ({
+            ...item,
+            Descripcion: item.FolioDescripcion,
+            Proveedor: item.IdProveedor,
+            Usuario: item.NombreUsuario,
+          }))),
+        );
+    }
+  }
+
+  detalleCargo(pFolio: number): Observable<DetalleSellOut[]> {
+    return this.consultarLista('COM_GetDetalleCargosFondos', { pFolio });
+  }
+
+  importarCargo(folio: RegistroFolio, usuario: number): Observable<ResultadoImportacionCargo> {
+    const form = new FormData();
+    form.append('action', 'upload');
+    form.append('file', folio.archivo, folio.archivo.name);
+    form.append('fecha_inicio', folio.fechaInicial);
+    form.append('fecha_fin', folio.fechaFinal);
+    form.append('proveedor', String(folio.proveedor));
+    form.append('folio_descripcion', folio.descripcion);
+    form.append('impuesto', '');
+    form.append('id_usuario', String(usuario));
+    folio.sucursales.forEach(id => form.append('sucursales', id));
+
+    return this.enviar<ResultadoImportacionCargo>('COM_ImportarFolioCargoFondo', form).pipe(map(payload => {
+      const resultado = validar(payload, 'No se pudo importar el folio.', true);
+      if (!resultado || (resultado.Insertadas <= 0 && resultado.Mensaje !== 'ok')) {
+        throw new Error(resultado?.Mensaje === 'sin_datos'
+          ? 'El archivo no contiene renglones para importar.'
+          : resultado?.Errores?.[0] || payload.message || 'No se pudo importar el folio.');
+      }
+      return resultado;
+    }));
+  }
+
+  aplicarCargo(Folio: number, usuario: number): Observable<ResultadoCargo & { Monto: number }> {
+    const mensaje = 'No se pudo aplicar el descuento al folio.';
+    return this.enviar<ResultadoCargo & { Monto: number }>('COM_GenerarDescuentoFondoPorBonificacion', {
+      Folio,
+      IdUsuarioSolicita: usuario,
+      IdUsuario: usuario,
+      Sucursal: 1,
+    }).pipe(map(payload => {
+      const resultado = validar(payload, mensaje, true);
+      if (resultado?.Mensaje?.trim().toLowerCase() !== 'ok') {
+        throw new Error(resultado?.Mensaje || mensaje);
+      }
+      return resultado;
     }));
   }
 

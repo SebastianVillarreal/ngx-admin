@@ -1,0 +1,26 @@
+<nb-card>
+  <nb-card-header>Importar órdenes de compra</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="form" (ngSubmit)="importar(archivo)">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="oc-archivo">Archivo Excel *</label>
+          <input nbInput fullWidth id="oc-archivo" type="file" accept=".xlsx,.xlsm" #archivo
+                 (change)="elegirArchivo(archivo)" [disabled]="importando" />
+          <small *ngIf="form.controls.archivo.touched && form.controls.archivo.invalid">
+            Selecciona un archivo para importar.
+          </small>
+        </div>
+      </div>
+      <nb-alert *ngIf="error" status="danger" class="feedback" role="alert">{{ error }}</nb-alert>
+      <nb-alert *ngIf="insertadas as cantidad" status="success" class="feedback" role="status">
+        Renglones importados: {{ cantidad }}.
+      </nb-alert>
+      <div class="actions">
+        <button nbButton status="success" type="submit" [disabled]="importando">
+          {{ importando ? 'Importando…' : 'Subir archivo' }}
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>

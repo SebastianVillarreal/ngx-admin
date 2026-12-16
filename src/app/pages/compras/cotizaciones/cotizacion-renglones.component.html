@@ -1,0 +1,132 @@
+<nb-card *ngIf="editable" class="alta-renglon">
+  <nb-card-header>Agregar renglón</nb-card-header>
+  <nb-card-body>
+    <form class="buscar-articulo" (ngSubmit)="buscarArticulo()">
+      <div class="field">
+        <label for="renglon-busqueda">Código o descripción del artículo</label>
+        <input nbInput fullWidth id="renglon-busqueda" [formControl]="busqueda" />
+      </div>
+      <button nbButton status="primary" type="submit" [disabled]="consultaArticulo || guardando || !busqueda.value.trim()">
+        Buscar artículo
+      </button>
+    </form>
+
+    <p *ngIf="consultaArticulo" role="status">Consultando artículo…</p>
+    <p *ngIf="mensajeArticulo" role="alert">{{ mensajeArticulo }}</p>
+    <div class="field" *ngIf="opciones.length">
+      <label id="renglon-opciones">Artículos encontrados</label>
+      <nb-select fullWidth aria-labelledby="renglon-opciones" placeholder="Selecciona un artículo"
+                 [disabled]="consultaArticulo || guardando" (selectedChange)="consultarArticulo($event)">
+        <nb-option *ngFor="let opcion of opciones" [value]="opcion.value">{{ opcion.label }}</nb-option>
+      </nb-select>
+    </div>
+    <form *ngIf="articulo as seleccionado" [formGroup]="alta" (ngSubmit)="agregarRenglon()">
+      <p>
+        <strong>{{ seleccionado.Codigo }}</strong> · {{ seleccionado.Descripcion }}
+        <span *ngIf="seleccionado.CantidadCaja != null"> · Cantidad por caja: {{ seleccionado.CantidadCaja }}</span>
+      </p>
+      <div class="campos-renglon">
+        <div class="field">
+          <label for="renglon-nuevo-cantidad">Cantidad *</label>
+          <input nbInput fullWidth id="renglon-nuevo-cantidad" type="number" min="0.01" step="0.01" formControlName="cantidad" />
+          <small *ngIf="alta.controls.cantidad.touched && alta.controls.cantidad.invalid">
+            Captura una cantidad mayor que cero con hasta dos decimales.
+          </small>
+        </div>
+        <div class="field">
+          <label for="renglon-nuevo-costo">Costo unitario *</label>
+          <input nbInput fullWidth id="renglon-nuevo-costo" type="number" min="0.0001" step="any" formControlName="costo" />
+          <small *ngIf="alta.controls.costo.touched && alta.controls.costo.invalid">Captura un costo mayor que cero.</small>
+        </div>
+      </div>
+      <div class="acciones-editor">
+        <button nbButton status="success" type="submit" [disabled]="guardando || loading || consultaArticulo">
+          Agregar renglón
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-alert status="danger" *ngIf="errorOperacion" role="alert">{{ errorOperacion }}</nb-alert>
+<p *ngIf="guardando" role="status">Guardando cambio…</p>
+<p *ngIf="mensajeOperacion" role="status">{{ mensajeOperacion }}</p>
+
+<nb-alert status="warning" *ngIf="quitarRenglon as item">
+  <div class="confirmacion">
+    <span>¿Eliminar el renglón {{ item.Codigo }}?</span>
+    <div class="acciones-fila">
+      <button nbButton status="basic" outline type="button" size="small" [disabled]="guardando"
+              (click)="quitarRenglon = undefined">Cancelar</button>
+      <button nbButton status="danger" type="button" size="small" [disabled]="!editable || guardando || loading"
+              (click)="confirmarEliminarRenglon(item)">Confirmar eliminación</button>
+    </div>
+  </div>
+</nb-alert>
+
+<ng-template #cantidad let-item>
+  <input nbInput type="number" size="small" class="cantidad" min="0.01" max="99999999.99" step="0.01" #valor
+         [value]="item.Cantidad" [disabled]="guardando || loading" [attr.aria-label]="'Cantidad de ' + item.Codigo"
+         (change)="cambiarCantidad(item, 'Cantidad', valor)" />
+</ng-template>
+<ng-template #sinCargo let-item>
+  <input nbInput type="number" size="small" class="cantidad" min="0.01" max="99999999.99" step="0.01" #valor
+         [value]="item.CantidadSinCargo || 0" [disabled]="guardando || loading"
+         [attr.aria-label]="'Cantidad sin cargo de ' + item.Codigo" (change)="cambiarCantidad(item, 'CantidadSinCargo', valor)" />
+</ng-template>
+<ng-template #acciones let-item>
+  <div class="acciones-fila">
+    <button nbButton status="info" type="button" size="tiny" [disabled]="guardando || loading"
+            [attr.aria-label]="'Descuentos de ' + item.Codigo" (click)="abrirDescuentos(item, modalDescuentos)">Descuentos</button>
+    <button nbButton status="danger" type="button" size="tiny" [disabled]="guardando || loading"
+            [attr.aria-label]="'Eliminar renglón ' + item.Codigo" (click)="quitarRenglon = item">Eliminar</button>
+  </div>
+</ng-template>
+<ngx-tabla-datos label="Renglones de la cotización" [filename]="'renglones-cotizacion-' + cotizacion.Id + '.xlsx'"
+  [items]="items" [columns]="columnas" defaultSort="Codigo" sortInicial="ascending"
+  [cellTemplates]="editable ? { Cantidad: cantidad, CantidadSinCargo: sinCargo } : {}" [actions]="editable ? acciones : undefined"
+  [loading]="loading" [error]="error" (refresh)="!guardando && actualizar.emit()">
+</ngx-tabla-datos>
+
+<ng-template #modalDescuentos let-ref="dialogRef">
+  <nb-card class="dialogo-descuentos">
+    <nb-card-header class="confirmacion">
+      <span>Descuentos · {{ renglonDescuento?.Codigo }}</span>
+      <button nbButton status="basic" outline type="button" size="small" [disabled]="guardando" (click)="ref.close()">Cerrar</button>
+    </nb-card-header>
+    <nb-card-body>
+      <form class="buscar-articulo" (ngSubmit)="agregarDescuento()">
+        <div class="field">
+          <label for="renglon-porcentaje">Descuento % *</label>
+          <input nbInput fullWidth id="renglon-porcentaje" type="number" min="0.01" max="100" step="0.01"
+                 [formControl]="porcentaje" [readonly]="guardando" />
+          <small *ngIf="porcentaje.touched && porcentaje.invalid">Captura un porcentaje entre 0.01 y 100.</small>
+        </div>
+        <button nbButton status="success" type="submit"
+                [disabled]="!editable || guardando || loading || cargandoDescuentos || !!errorDescuentos">
+          Agregar descuento
+        </button>
+      </form>
+      <nb-alert status="danger" *ngIf="errorRegistroDescuento" role="alert">{{ errorRegistroDescuento }}</nb-alert>
+      <nb-alert status="warning" *ngIf="quitarDescuento as descuento">
+        <div class="confirmacion">
+          <span>¿Eliminar el descuento de {{ descuento.PorcentajeDescuento }} %?</span>
+          <div class="acciones-fila">
+            <button nbButton status="basic" outline type="button" size="small" [disabled]="guardando"
+                    (click)="quitarDescuento = undefined">Cancelar</button>
+            <button nbButton status="danger" type="button" size="small" [disabled]="!editable || loading || guardando"
+                    (click)="confirmarEliminarDescuento(descuento)">Confirmar eliminación</button>
+          </div>
+        </div>
+      </nb-alert>
+      <ng-template #accionesDescuento let-item>
+        <button nbButton status="danger" type="button" size="tiny" [disabled]="!editable || guardando || loading"
+                [attr.aria-label]="'Eliminar descuento ' + item.Id" (click)="quitarDescuento = item">Eliminar</button>
+      </ng-template>
+      <ngx-tabla-datos label="Descuentos del renglón" [filename]="'descuentos-renglon-' + renglonDescuento?.Id + '.xlsx'"
+        [items]="renglonesDescuento" [columns]="columnasDescuento" [actions]="accionesDescuento" defaultSort="Id"
+        [loading]="cargandoDescuentos" [error]="errorDescuentos" (refresh)="!guardando && cargarDescuentos()">
+      </ngx-tabla-datos>
+    </nb-card-body>
+  </nb-card>
+</ng-template>

@@ -18,6 +18,9 @@ import { IepsEspecialCrudComponent } from './ieps-especial/tabs/ieps-especial-cr
 import { IepsEspecialReporteComponent } from './ieps-especial/tabs/ieps-especial-reporte.component';
 import { FondosComponent } from './fondos/fondos.component';
 import { FondosComercialesComponent } from './fondos/fondos-comerciales.component';
+import { FoliosFondoComponent } from './fondos/folios-fondo.component';
+import { ImportarOcComponent } from './ordenes-compra/importar-oc.component';
+import { MonitoreoEntradasComponent } from './ordenes-compra/monitoreo-entradas.component';
 import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
 
 const routes: Routes = [
@@ -25,9 +28,14 @@ const routes: Routes = [
     path: '',
     component: ComprasComponent,
     children: [
+      { path: 'importar-oc', component: ImportarOcComponent },
+      { path: 'monitoreo-entradas', component: MonitoreoEntradasComponent },
       { path: 'fondos', component: FondosComponent },
       { path: 'fondos/comerciales', component: FondosComercialesComponent },
       { path: 'fondos/nota-de-cargo', component: NotaDeCargoComponent },
+      { path: 'fondos/bitacora-cargo-fondos', component: FoliosFondoComponent, data: { vista: 'bitacora-cargos' } },
+      { path: 'fondos/bitacora-sell-out', component: FoliosFondoComponent, data: { vista: 'bitacora-sell-out' } },
+      { path: 'fondos/cargo-fondo', component: FoliosFondoComponent, data: { vista: 'cargo' } },
       {
         path: 'articulos',
         component: ArticulosComponent,

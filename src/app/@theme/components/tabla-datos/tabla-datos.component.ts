@@ -22,6 +22,7 @@ export class TablaDatosComponent<T extends object> implements OnChanges {
   @Input() items: T[] = [];
   @Input() columns: ColumnaTabla<T>[] = [];
   @Input() actions?: TemplateRef<{ $implicit: T }>;
+  @Input() cellTemplates: Partial<Record<keyof T, TemplateRef<{ $implicit: T }>>> = {};
   @Input() label = '';
   @Input() filename = '';
   @Input() defaultSort: keyof T;
