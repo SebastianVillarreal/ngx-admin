@@ -1,0 +1,65 @@
+<nb-card>
+  <nb-card-header>Facturas de proveedor</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="filtro" (ngSubmit)="buscar()">
+      <div class="filters-grid">
+        <div class="field">
+          <label for="facturas-inicio">Fecha inicial *</label>
+          <input nbInput fullWidth id="facturas-inicio" type="date" formControlName="inicio" />
+          <small *ngIf="filtro.controls.inicio.touched && filtro.controls.inicio.invalid">Captura la fecha inicial.</small>
+        </div>
+        <div class="field">
+          <label for="facturas-fin">Fecha final *</label>
+          <input nbInput fullWidth id="facturas-fin" type="date" formControlName="fin" [attr.min]="filtro.controls.inicio.value || null" />
+          <small *ngIf="filtro.controls.fin.touched && filtro.controls.fin.invalid">Captura la fecha final.</small>
+        </div>
+        <div class="field">
+          <label id="facturas-proveedor">Proveedor *</label>
+          <nb-select fullWidth formControlName="proveedor" aria-labelledby="facturas-proveedor">
+            <nb-option *ngFor="let p of proveedores" [value]="p.Id">{{ p.nombre }}</nb-option>
+          </nb-select>
+          <small *ngIf="cargandoProveedores">Cargando proveedores...</small>
+          <small *ngIf="!cargandoProveedores && !errorProveedores && !proveedores.length">
+            No hay proveedores disponibles.
+          </small>
+        </div>
+      </div>
+      <nb-alert *ngIf="errorProveedores" status="danger" role="alert">
+        No se pudieron cargar los proveedores.
+        <button nbButton type="button" size="small" status="primary" (click)="cargarProveedores()">Reintentar</button>
+      </nb-alert>
+      <nb-alert *ngIf="filtro.hasError('periodo')" status="warning" role="alert">
+        La fecha final debe ser igual o posterior a la inicial.
+      </nb-alert>
+      <div class="actions">
+        <button nbButton status="primary" type="submit"
+                [disabled]="cargando || cargandoProveedores || errorProveedores || filtro.controls.proveedor.invalid">
+          Buscar
+        </button>
+      </div>
+    </form>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="consulta">
+  <nb-card-header>Facturas · {{ consulta.inicio }} a {{ consulta.fin }}</nb-card-header>
+  <nb-card-body>
+    <ng-template #acciones let-item>
+      <button nbButton status="info" size="tiny" type="button" [attr.aria-label]="'Ver detalle de la factura ' + item.Factura"
+              (click)="verDetalle(item, dialogoDetalle)">Detalle</button>
+    </ng-template>
+    <ngx-tabla-datos label="Facturas de proveedor" filename="facturas-proveedor.xlsx" [items]="items" [columns]="columnas"
+      [actions]="acciones" defaultSort="Id" [loading]="cargando" [error]="error" (refresh)="cargar()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
+
+<ng-template #dialogoDetalle let-factura let-ref="dialogRef">
+  <nb-card class="detalle">
+    <nb-card-header class="card-actions">
+      <span>Detalle de la factura {{ factura.Factura }}</span>
+      <button nbButton status="basic" outline size="small" type="button" (click)="ref.close()">Cerrar</button>
+    </nb-card-header>
+    <nb-card-body></nb-card-body>
+  </nb-card>
+</ng-template>

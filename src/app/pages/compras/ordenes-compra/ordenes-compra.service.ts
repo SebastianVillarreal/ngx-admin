@@ -5,6 +5,7 @@ import { map } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 
+
 export interface EntradaCompra {
   IdOrden: number;
   Proveedor: string;
@@ -33,6 +34,24 @@ export interface FiltroEntradas {
   tipo: 0 | 1;
 }
 
+export interface FacturaProveedor {
+  Id: number;
+  IdProveedor: number;
+  NombreProveedor: string;
+  Factura: string;
+  Total: number;
+  Fecha: string;
+  FechaVencimiento: string;
+  Estatus: string;
+  ReferenciaPago?: string | null;
+}
+
+export interface FiltroFacturas {
+  inicio: string;
+  fin: string;
+  proveedor: number;
+}
+
 interface Respuesta<T> {
   success: boolean;
   message?: string;
@@ -50,6 +69,14 @@ function obtenerDatos<T>(respuesta: Respuesta<T>, error: string): T {
 @Injectable({ providedIn: 'root' })
 export class OrdenesCompraService {
   constructor(private readonly http: HttpClient) {}
+
+  obtenerFacturas(filtro: FiltroFacturas): Observable<FacturaProveedor[]> {
+    return this.http.get<Respuesta<FacturaProveedor[]>>(environment.apiBase + '/GetFacturasProveedor', {
+      params: { fecha_inicial: filtro.inicio, fecha_final: filtro.fin, proveedor: filtro.proveedor },
+    }).pipe(
+      map(respuesta => obtenerDatos(respuesta, 'No se pudieron cargar las facturas.')),
+    );
+  }
 
   importar(archivo: File): Observable<number> {
     const datos = new FormData();

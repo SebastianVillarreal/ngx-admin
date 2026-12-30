@@ -63,6 +63,7 @@ export const MENU_ITEMS: NbMenuItem[] = [
         children: [
           { title: 'Importar órdenes', link: '/pages/compras/importar-oc' },
           { title: 'Monitoreo de entradas', link: '/pages/compras/monitoreo-entradas' },
+          { title: 'Facturas de proveedor', link: '/pages/compras/facturas-proveedor' },
         ],
       },
       {
