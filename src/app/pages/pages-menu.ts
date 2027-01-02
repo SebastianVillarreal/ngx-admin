@@ -8,6 +8,13 @@ export const MENU_ITEMS: NbMenuItem[] = [
     home: true,
   },
   {
+    title: 'Administración',
+    icon: 'people-outline',
+    children: [
+      { title: 'Personas', link: '/pages/admin/personas' },
+    ],
+  },
+  {
     title: 'Catalogos',
     icon: 'grid-outline',
     children: [

@@ -1,0 +1,60 @@
+<section #card>
+  <nb-card>
+    <nb-card-header>Personas | {{ id ? 'Editar persona' : 'Nueva persona' }}</nb-card-header>
+    <nb-card-body>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <fieldset [disabled]="formBusy || loading || !!loadError">
+          <div *ngFor="let field of fields">
+            <label class="label" [for]="field.key">{{ field.label }} *</label>
+            <input nbInput fullWidth [id]="field.key" [formControlName]="field.key" (input)="suggest()" />
+            <small *ngIf="form.get(field.key).touched && form.get(field.key).invalid">Campo obligatorio.</small>
+          </div>
+          <div>
+            <label class="label" id="perfil-label" for="perfil">Perfil *</label>
+            <nb-select fullWidth id="perfil" aria-labelledby="perfil-label" formControlName="Perfil" placeholder="Selecciona un perfil">
+              <nb-option *ngFor="let p of perfiles" [value]="+p.Id">{{ p.Nombre }}</nb-option>
+            </nb-select>
+            <small *ngIf="form.controls.Perfil.touched && form.controls.Perfil.invalid">Selecciona un perfil disponible.</small>
+          </div>
+          <div>
+            <label class="label" for="porcentaje">Porcentaje *</label>
+            <input nbInput fullWidth id="porcentaje" type="number" min="0" max="100" formControlName="Porcentaje" />
+            <small *ngIf="form.controls.Porcentaje.touched && form.controls.Porcentaje.invalid">Ingresa un entero de 0 a 100.</small>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button nbButton outline status="basic" type="button" [disabled]="formBusy || loading || !!loadError" (click)="reset()">Cancelar</button>
+          <button nbButton status="success" type="submit" [disabled]="formBusy || loading || !!loadError || !perfiles.length">{{ submitting ? 'Guardando…' : 'Guardar' }}</button>
+        </div>
+      </form>
+      <p role="status" *ngIf="message">{{ message }}</p>
+      <p role="alert" *ngIf="error">{{ error }}</p>
+      <p *ngIf="!loading && !loadError && !perfiles.length">No hay perfiles disponibles para guardar.</p>
+    </nb-card-body>
+  </nb-card>
+</section>
+<nb-card>
+  <nb-card-header>Personas registradas</nb-card-header>
+  <nb-card-body>
+    <p role="status" *ngIf="editingPersonaLoading">Cargando datos de la persona…</p>
+    <p role="alert" *ngIf="statusError">{{ statusError }}</p>
+    <ng-template #estatus let-row>
+      <nb-tag [text]="row.Estado" [status]="+row.Activo === 1 ? 'success' : 'danger'"></nb-tag>
+    </ng-template>
+    <ng-template #acciones let-row>
+      <div class="row-actions">
+        <button nbButton type="button" size="tiny" status="info" [disabled]="formBusy"
+          (click)="edit(row, card)">Editar</button>
+        <button nbButton type="button" size="tiny" [status]="+row.Activo === 1 ? 'danger' : 'primary'"
+          [disabled]="updatingEstatusIds.has(row.IdUsuario)" (click)="toggle(row)">
+          {{ updatingEstatusIds.has(row.IdUsuario) ? 'Actualizando…' : (+row.Activo === 1 ? 'Desactivar' : 'Activar') }}
+        </button>
+      </div>
+    </ng-template>
+    <ngx-tabla-datos label="Personas registradas" filename="Personas.xlsx"
+      [items]="items" [columns]="columns" [cellTemplates]="{ Estado: estatus }" [actions]="acciones"
+      defaultSort="Nombre" sortInicial="ascending"
+      [loading]="loading" [error]="loadError" (refresh)="load()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>

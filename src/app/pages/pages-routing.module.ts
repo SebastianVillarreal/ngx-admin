@@ -9,6 +9,10 @@ const routes: Routes = [{
   component: PagesComponent,
   children: [
     {
+      path: 'admin/personas',
+      loadComponent: () => import('./admin/personas/personas.component').then(m => m.PersonasComponent),
+    },
+    {
       path: 'home',
       component: HomeComponent,
     },
