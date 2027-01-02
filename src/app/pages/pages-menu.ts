@@ -65,6 +65,7 @@ export const MENU_ITEMS: NbMenuItem[] = [
           },
         ],
       },
+      { title: 'Costeo', link: '/pages/compras/costeo' },
       {
         title: 'Órdenes de compra',
         children: [

@@ -1,0 +1,145 @@
+<nb-card>
+  <nb-card-header>Costeo</nb-card-header>
+  <nb-card-body>
+    <form [formGroup]="filtro" (ngSubmit)="buscar()">
+      <div class="filters-grid">
+        <div class="field">
+          <label id="proveedor-label" for="proveedor">Proveedor *</label>
+          <nb-select fullWidth id="proveedor" aria-labelledby="proveedor-label" formControlName="proveedor"
+            placeholder="Selecciona un proveedor">
+            <nb-option *ngFor="let p of proveedores" [value]="p.Id">{{ p.nombre }}</nb-option>
+          </nb-select>
+          <small *ngIf="filtro.controls.proveedor.touched && filtro.controls.proveedor.invalid">Selecciona un proveedor.</small>
+        </div>
+        <div class="field">
+          <label for="folio">Número de lista *</label>
+          <input nbInput fullWidth id="folio" formControlName="folio" type="number" min="1" step="1" />
+          <small *ngIf="filtro.controls.folio.touched && filtro.controls.folio.invalid">Ingresa un entero mayor que cero.</small>
+        </div>
+        <div class="field">
+          <label for="fecha">Fecha de aplicación (para generar folio)</label>
+          <input nbInput fullWidth type="date" id="fecha" [formControl]="fecha" />
+          <small *ngIf="fecha.touched && fecha.invalid">Selecciona una fecha para programar precios.</small>
+        </div>
+      </div>
+      <p role="status" *ngIf="cargandoProveedores">Cargando proveedores…</p>
+      <nb-alert status="danger" role="alert" *ngIf="errorProveedores">
+        {{ errorProveedores }}
+        <button nbButton type="button" size="small" status="primary" (click)="cargarProveedores()">Reintentar</button>
+      </nb-alert>
+      <div class="actions">
+        <button nbButton type="button" status="primary" outline
+          [disabled]="cargando || programando || !proveedores.length" (click)="confirmar(confirmacion)">
+          <nb-icon icon="calendar-outline"></nb-icon>Generar folio
+        </button>
+        <button nbButton type="submit" status="primary"
+          [disabled]="cargando || programando || !proveedores.length">
+          <nb-icon icon="search-outline"></nb-icon>Buscar
+        </button>
+      </div>
+    </form>
+    <nb-alert *ngIf="mensaje" status="success" role="status">{{ mensaje }}</nb-alert>
+  </nb-card-body>
+</nb-card>
+
+<nb-card *ngIf="consulta as lista">
+  <nb-card-header>Lista de costeo {{ lista.folio }} · Proveedor {{ lista.proveedor }}</nb-card-header>
+  <nb-card-body>
+    <ng-template #acciones let-row>
+      <div class="row-actions">
+        <button nbButton type="button" status="info" size="tiny" [disabled]="guardando || programando"
+          (click)="editar(row, editor)">Editar</button>
+      </div>
+    </ng-template>
+    <ngx-tabla-datos label="Lista de costeo" [filename]="'Costeo-' + lista.proveedor + '-' + lista.folio + '.xlsx'"
+      [columns]="columnas" [items]="items" defaultSort="Codigo" sortInicial="ascending"
+      [actions]="acciones" [loading]="cargando" [error]="errorLista" (refresh)="actualizar()">
+    </ngx-tabla-datos>
+  </nb-card-body>
+</nb-card>
+
+<ng-template #editor let-ref="dialogRef">
+  <nb-card class="editor" *ngIf="fila as row" role="dialog" aria-modal="true" aria-labelledby="titulo-editor">
+    <nb-card-header id="titulo-editor">Editar costeo · {{ row.Codigo }} · {{ row.Descripcion }}</nb-card-header>
+    <nb-card-body>
+      <form id="editar-costeo" [formGroup]="edicion" (ngSubmit)="guardar()">
+        <fieldset [disabled]="guardando">
+          <legend>Costos y descuentos</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="caja">Costo por caja *</label>
+              <input nbInput fullWidth type="number" id="caja" min="0" step="0.01" formControlName="CostoCaja" />
+              <small *ngIf="edicion.controls.CostoCaja.touched && edicion.controls.CostoCaja.invalid">Ingresa un costo no negativo.</small>
+            </div>
+            <div class="field">
+              <label for="unidades">Unidades por empaque *</label>
+              <input nbInput fullWidth type="number" id="unidades" step="0.1" formControlName="UnidadEmpaque" />
+              <small *ngIf="edicion.controls.UnidadEmpaque.touched && edicion.controls.UnidadEmpaque.invalid">Debe ser mayor que cero.</small>
+            </div>
+            <div class="field">
+              <label for="descontado">Costo con descuento *</label>
+              <input nbInput fullWidth type="number" id="descontado" min="0" step="0.01" formControlName="CostoDD" />
+              <small *ngIf="edicion.controls.CostoDD.touched && edicion.controls.CostoDD.invalid">Ingresa un costo no negativo.</small>
+            </div>
+          </div>
+          <div class="grid discounts">
+            <div class="field" *ngFor="let key of descuentos; index as i">
+              <label [for]="key">Desc. {{ i + 1 }} (%) *</label>
+              <input nbInput fullWidth type="number" [id]="key" [formControlName]="key" min="0" max="100" step="0.01" />
+              <small *ngIf="edicion.controls[key].touched && edicion.controls[key].invalid">Usa de 0 a 100.</small>
+            </div>
+          </div>
+          <div class="summary">
+            <span>Costo por pieza <b>{{ pieza | currency:'MXN':'symbol-narrow' }}</b></span>
+            <span>IEPS {{ row.Ieps }} %</span><span>IVA {{ row.Iva }} %</span>
+            <span>Costo neto <b>{{ neto | currency:'MXN':'symbol-narrow' }}</b></span>
+          </div>
+        </fieldset>
+        <fieldset [disabled]="guardando">
+          <legend>Precios de venta</legend>
+          <p>El margen real puede variar hasta 2 puntos porcentuales respecto al objetivo.</p>
+          <div class="grid">
+            <div class="field" *ngFor="let t of tarifas; index as i">
+              <label [for]="t.precio">{{ t.nombre }} *</label>
+              <input nbInput fullWidth type="number" [id]="t.precio" [formControlName]="t.precio" step="0.01" />
+              <ng-container *ngIf="precios[i] as dato">
+                <span>Sugerido {{ dato.sugerido | currency:'MXN':'symbol-narrow' }}</span>
+                <span>Objetivo {{ row[t.margen] | number:'1.2-2' }} %</span>
+                <span *ngIf="dato.real !== null" [class.ok]="dato.valido">
+                  Margen real {{ dato.real | number:'1.2-2' }} %
+                </span>
+                <small *ngIf="!dato.valido && (edicion.controls[t.precio].touched || edicion.dirty)">
+                  {{ dato.real === null ? 'El precio debe ser mayor que cero.' : 'Margen fuera de tolerancia.' }}
+                </small>
+              </ng-container>
+            </div>
+          </div>
+        </fieldset>
+      </form>
+      <nb-alert *ngIf="errorEdicion" status="danger" role="alert">{{ errorEdicion }}</nb-alert>
+    </nb-card-body>
+    <nb-card-footer class="actions">
+      <button nbButton outline type="button" status="basic" [disabled]="guardando" (click)="ref.close()">Cancelar</button>
+      <button nbButton type="submit" form="editar-costeo" status="success" [disabled]="guardando">
+        {{ guardando ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </nb-card-footer>
+  </nb-card>
+</ng-template>
+
+<ng-template #confirmacion let-ref="dialogRef">
+  <nb-card class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="titulo-programar">
+    <nb-card-header id="titulo-programar">Programar precios</nb-card-header>
+    <nb-card-body>
+      ¿Programar la lista <strong>{{ filtro.controls.folio.value }}</strong> de
+      <strong>{{ proveedor?.nombre }}</strong> para el <strong>{{ fecha.value | date:'dd/MM/yyyy' }}</strong>?
+      <nb-alert *ngIf="errorPrograma" status="danger" role="alert">{{ errorPrograma }}</nb-alert>
+    </nb-card-body>
+    <nb-card-footer class="actions">
+      <button nbButton type="button" status="basic" outline (click)="ref.close()" [disabled]="programando">Cancelar</button>
+      <button nbButton type="button" status="primary" (click)="programar()" [disabled]="programando">
+        {{ programando ? 'Programando…' : 'Generar folio' }}
+      </button>
+    </nb-card-footer>
+  </nb-card>
+</ng-template>

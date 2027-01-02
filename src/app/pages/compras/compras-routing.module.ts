@@ -21,6 +21,7 @@ import { FondosComercialesComponent } from './fondos/fondos-comerciales.componen
 import { FoliosFondoComponent } from './fondos/folios-fondo.component';
 import { ImportarOcComponent } from './ordenes-compra/importar-oc.component';
 import { MonitoreoEntradasComponent } from './ordenes-compra/monitoreo-entradas.component';
+import { CosteoComponent } from './costeo/costeo.component';
 import { FacturasProveedorComponent } from './ordenes-compra/facturas-proveedor.component';
 import { NotaDeCargoComponent } from './fondos/nota-de-cargo.component';
 
@@ -31,6 +32,7 @@ const routes: Routes = [
     children: [
       { path: 'importar-oc', component: ImportarOcComponent },
       { path: 'monitoreo-entradas', component: MonitoreoEntradasComponent },
+      { path: 'costeo', component: CosteoComponent },
       { path: 'facturas-proveedor', component: FacturasProveedorComponent },
       { path: 'fondos', component: FondosComponent },
       { path: 'fondos/comerciales', component: FondosComercialesComponent },
