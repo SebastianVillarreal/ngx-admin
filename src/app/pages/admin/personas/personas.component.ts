@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NbButtonModule, NbCardModule, NbInputModule, NbSelectModule, NbTagModule } from '@nebular/theme';
+import { NbButtonModule, NbCardModule, NbDialogRef, NbDialogService, NbIconModule, NbInputModule, NbSelectModule, NbTagModule } from '@nebular/theme';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ColumnaTabla, TablaDatosComponent } from '../../../@theme/components/tabla-datos/tabla-datos.component';
@@ -15,12 +15,12 @@ const requiredText = [Validators.required, Validators.pattern(/\S/)];
   selector: 'ngx-personas',
   imports: [
     CommonModule, TablaDatosComponent, ReactiveFormsModule, NbButtonModule, NbCardModule,
-    NbInputModule, NbSelectModule, NbTagModule,
+    NbIconModule, NbInputModule, NbSelectModule, NbTagModule,
   ],
   templateUrl: './personas.component.html',
   styleUrls: ['./personas.component.scss'],
 })
-export class PersonasComponent implements OnInit {
+export class PersonasComponent implements OnInit, OnDestroy {
   readonly fields = [
     { key: 'Nombre', label: 'Nombre' }, { key: 'ApPaterno', label: 'Apellido paterno' },
     { key: 'ApMaterno', label: 'Apellido materno' }, { key: 'NombreUsuario', label: 'Nombre de usuario' },
@@ -53,7 +53,13 @@ export class PersonasComponent implements OnInit {
     return this.editingPersonaLoading || this.submitting;
   }
 
-  constructor(private fb: FormBuilder, private service: PersonasService) {}
+  private statusDialog?: NbDialogRef<Persona>;
+
+  constructor(private fb: FormBuilder, private service: PersonasService, private dialogs: NbDialogService) {}
+
+  ngOnDestroy() {
+    this.statusDialog?.close();
+  }
 
   ngOnInit() { this.load(); }
 
@@ -65,6 +71,7 @@ export class PersonasComponent implements OnInit {
       return;
     }
     this.refreshPending = false;
+    this.statusDialog?.close();
     this.loading = true;
     this.loadError = '';
     forkJoin([this.service.personas(), this.service.perfiles()]).subscribe({
@@ -97,6 +104,7 @@ export class PersonasComponent implements OnInit {
   edit(row: Persona, card: HTMLElement) {
     if (this.formBusy || this.loading || this.loadError) return;
     this.editingPersonaLoading = true;
+    card.scrollIntoView({ block: 'start' });
     this.error = this.message = '';
     this.service.detalle(row.IdUsuario).pipe(
       finalize(() => this.editingPersonaLoading = false),
@@ -108,7 +116,6 @@ export class PersonasComponent implements OnInit {
           NombreUsuario: p.NombreUsuario ?? '', Perfil: +p.Perfil || +row.Perfil || 0,
           Porcentaje: p.Porcentaje ?? 0,
         });
-        card.scrollIntoView({ block: 'start' });
       },
       error: () => { this.error = 'No se pudo consultar la persona. Intenta editar de nuevo.'; },
     });
@@ -143,12 +150,18 @@ export class PersonasComponent implements OnInit {
     });
   }
 
-  toggle(row: Persona) {
-    const id = row.IdUsuario;
-    if (this.loading || this.loadError || this.updatingEstatusIds.has(id)) return;
-    const active = +row.Activo === 1;
-    if (!confirm('¿' + (active ? 'Desactivar' : 'Activar') + ' a ' + row.NombreUsuario + '?')) return;
+  requestStatus(row: Persona, template: TemplateRef<Persona>) {
+    if (this.statusDialog || this.loading || this.loadError || this.updatingEstatusIds.has(row.IdUsuario)) return;
+    this.statusDialog = this.dialogs.open(template, { context: row, closeOnBackdropClick: false });
+    this.statusDialog.onClose.subscribe(confirmed => {
+      this.statusDialog = undefined;
+      if (confirmed === true) this.updateStatus(row);
+    });
+  }
 
+  private updateStatus(row: Persona) {
+    const id = row.IdUsuario;
+    const active = +row.Activo === 1;
     const nextStatus = active ? 0 : 1;
     this.updatingEstatusIds.add(id);
     this.statusError = '';

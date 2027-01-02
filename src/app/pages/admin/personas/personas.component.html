@@ -2,22 +2,23 @@
   <nb-card>
     <nb-card-header>Personas | {{ id ? 'Editar persona' : 'Nueva persona' }}</nb-card-header>
     <nb-card-body>
+      <p role="status" *ngIf="editingPersonaLoading">Cargando datos de la persona…</p>
       <form [formGroup]="form" (ngSubmit)="save()">
         <fieldset [disabled]="formBusy || loading || !!loadError">
-          <div *ngFor="let field of fields">
-            <label class="label" [for]="field.key">{{ field.label }} *</label>
+          <div class="field" *ngFor="let field of fields">
+            <label [for]="field.key">{{ field.label }} *</label>
             <input nbInput fullWidth [id]="field.key" [formControlName]="field.key" (input)="suggest()" />
             <small *ngIf="form.get(field.key).touched && form.get(field.key).invalid">Campo obligatorio.</small>
           </div>
-          <div>
-            <label class="label" id="perfil-label" for="perfil">Perfil *</label>
+          <div class="field">
+            <label id="perfil-label" for="perfil">Perfil *</label>
             <nb-select fullWidth id="perfil" aria-labelledby="perfil-label" formControlName="Perfil" placeholder="Selecciona un perfil">
               <nb-option *ngFor="let p of perfiles" [value]="+p.Id">{{ p.Nombre }}</nb-option>
             </nb-select>
             <small *ngIf="form.controls.Perfil.touched && form.controls.Perfil.invalid">Selecciona un perfil disponible.</small>
           </div>
-          <div>
-            <label class="label" for="porcentaje">Porcentaje *</label>
+          <div class="field">
+            <label for="porcentaje">Porcentaje *</label>
             <input nbInput fullWidth id="porcentaje" type="number" min="0" max="100" formControlName="Porcentaje" />
             <small *ngIf="form.controls.Porcentaje.touched && form.controls.Porcentaje.invalid">Ingresa un entero de 0 a 100.</small>
           </div>
@@ -36,7 +37,6 @@
 <nb-card>
   <nb-card-header>Personas registradas</nb-card-header>
   <nb-card-body>
-    <p role="status" *ngIf="editingPersonaLoading">Cargando datos de la persona…</p>
     <p role="alert" *ngIf="statusError">{{ statusError }}</p>
     <ng-template #estatus let-row>
       <nb-tag [text]="row.Estado" [status]="+row.Activo === 1 ? 'success' : 'danger'"></nb-tag>
@@ -46,7 +46,7 @@
         <button nbButton type="button" size="tiny" status="info" [disabled]="formBusy"
           (click)="edit(row, card)">Editar</button>
         <button nbButton type="button" size="tiny" [status]="+row.Activo === 1 ? 'danger' : 'primary'"
-          [disabled]="updatingEstatusIds.has(row.IdUsuario)" (click)="toggle(row)">
+          [disabled]="updatingEstatusIds.has(row.IdUsuario)" (click)="requestStatus(row, confirmation)">
           {{ updatingEstatusIds.has(row.IdUsuario) ? 'Actualizando…' : (+row.Activo === 1 ? 'Desactivar' : 'Activar') }}
         </button>
       </div>
@@ -58,3 +58,26 @@
     </ngx-tabla-datos>
   </nb-card-body>
 </nb-card>
+
+<ng-template #confirmation let-row let-ref="dialogRef">
+  <nb-card class="status-dialog" role="alertdialog" aria-modal="true"
+    aria-labelledby="status-title" aria-describedby="status-question">
+    <nb-card-header>
+      <span id="status-title">{{ +row.Activo === 1 ? 'Desactivar' : 'Activar' }} usuario</span>
+      <button nbButton ghost status="basic" type="button" size="small" aria-label="Cerrar"
+        (click)="ref.close()">
+        <nb-icon icon="close-outline"></nb-icon>
+      </button>
+    </nb-card-header>
+    <nb-card-body id="status-question">
+      ¿Quieres {{ +row.Activo === 1 ? 'desactivar' : 'activar' }} la cuenta de
+      <strong>{{ row.Nombre }}</strong> ({{ row.NombreUsuario }})?
+    </nb-card-body>
+    <nb-card-footer class="actions">
+      <button nbButton outline status="basic" type="button" (click)="ref.close()">Cancelar</button>
+      <button nbButton type="button" [status]="+row.Activo === 1 ? 'danger' : 'primary'" (click)="ref.close(true)">
+        {{ +row.Activo === 1 ? 'Desactivar' : 'Activar' }}
+      </button>
+    </nb-card-footer>
+  </nb-card>
+</ng-template>

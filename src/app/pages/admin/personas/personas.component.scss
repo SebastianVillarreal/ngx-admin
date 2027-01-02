@@ -9,7 +9,19 @@ fieldset {
   min-width: 0;
 }
 
-label { display: block; margin-bottom: .4rem; }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-hint-color);
+}
+
 small, [role=alert] { color: var(--text-danger-color); }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; }
 form .actions { margin-top: 1rem; flex-wrap: wrap; }
@@ -26,4 +38,17 @@ form .actions { margin-top: 1rem; flex-wrap: wrap; }
 }
 @media (max-width: 600px) {
   fieldset { grid-template-columns: 1fr; }
+}
+
+.status-dialog {
+  width: min(420px, 90vw);
+  overflow-wrap: anywhere;
+
+  nb-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .actions { flex-wrap: wrap; }
 }
