@@ -406,6 +406,13 @@ export const MENU_ITEMS: NbMenuItem[] = [
     ],
   },
   {
+    title: 'Recetas',
+    icon: 'book-open-outline',
+    children: [
+      { title: 'Insumos', link: '/pages/recetas/insumos' },
+    ],
+  },
+  {
     title: 'Punto Venta',
     icon: 'shopping-cart-outline',
     children: [
