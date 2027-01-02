@@ -14,6 +14,12 @@
   color: var(--text-hint-color);
 }
 
+:host(ngx-facturas-proveedor) .field label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
 .actions,
 .card-actions {
   display: flex;
